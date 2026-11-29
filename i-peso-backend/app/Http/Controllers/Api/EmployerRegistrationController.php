@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
 
@@ -287,6 +288,34 @@ class EmployerRegistrationController extends Controller
         } catch (\Exception $e) {
             return response()->json(['error' => $this->safeErrorMessage($e, 'Unable to remove document.')], 500);
         }
+    }
+
+    /**
+     * Opens the employer's OWN uploaded document so they can check it before submitting.
+     * GET /api/employer/register/document/{documentType}/view
+     */
+    public function viewDocument(Request $request, string $documentType): StreamedResponse
+    {
+        $employer = $this->authenticatedEmployer($request);
+        $document = $employer->documents()
+            ->where('document_type', $documentType)
+            ->latest('document_id')
+            ->first();
+        abort_unless($document && filled($document->document_path), 404, 'Document not found.');
+
+        $path = $document->document_path;
+        $disk = $this->documentDisk();
+        if (! Storage::disk($disk)->exists($path)) {
+            // Files uploaded before private storage was enabled live on the public disk.
+            $disk = 'public';
+        }
+        abort_unless(Storage::disk($disk)->exists($path), 404, 'Document not found.');
+
+        return Storage::disk($disk)->response($path, $document->original_filename ?: 'document', [
+            'Content-Disposition' => 'inline',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store, no-cache, must-revalidate',
+        ]);
     }
 
     /**

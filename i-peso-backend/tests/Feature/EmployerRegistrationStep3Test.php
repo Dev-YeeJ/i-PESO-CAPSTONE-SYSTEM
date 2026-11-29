@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Models\Employer;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -156,5 +158,51 @@ class EmployerRegistrationStep3Test extends TestCase
             $this->assertSame([], $response->json('optional_documents'), "no document should be optional for {$companyType}");
             $this->assertSame(array_unique($required), array_values($required), "required_documents should not contain duplicates for {$companyType}");
         }
+    }
+
+    public function test_employer_can_view_their_own_uploaded_document(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('employer_documents/permit.pdf', '%PDF-1.4 test');
+        $employer = $this->pendingEmployer('viewer@example.com');
+        $this->documentRow($employer, 'mayors_permit', 'employer_documents/permit.pdf');
+        Sanctum::actingAs($employer);
+
+        $response = $this->get('/api/employer/register/document/mayors_permit/view')->assertOk();
+
+        $this->assertSame('inline', $response->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+        $this->assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
+    }
+
+    public function test_employer_cannot_view_another_employers_document_or_a_missing_one(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('employer_documents/other.pdf', '%PDF-1.4 other');
+        $other = $this->pendingEmployer('other@example.com');
+        $this->documentRow($other, 'mayors_permit', 'employer_documents/other.pdf');
+        $employer = $this->pendingEmployer('viewer@example.com');
+        $this->documentRow($employer, 'bir_certificate', 'employer_documents/gone.pdf');
+        Sanctum::actingAs($employer);
+
+        $this->get('/api/employer/register/document/mayors_permit/view')->assertNotFound();
+        $this->get('/api/employer/register/document/bir_certificate/view')->assertNotFound();
+    }
+
+    private function pendingEmployer(string $email): Employer
+    {
+        return Employer::create([
+            'email' => $email, 'password' => 'password123', 'company_type' => 'sole_proprietorship',
+            'email_verified_at' => now(), 'verification_status' => 'pending',
+        ]);
+    }
+
+    private function documentRow(Employer $employer, string $type, string $path): void
+    {
+        DB::table('employer_documents')->insert([
+            'employer_id' => $employer->employer_id, 'document_type' => $type, 'document_path' => $path,
+            'original_filename' => basename($path), 'mime_type' => 'application/pdf',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
     }
 }
