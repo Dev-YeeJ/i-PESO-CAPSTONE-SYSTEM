@@ -20,6 +20,12 @@ export const uploadDocument = async (documentType, file, expirationDate = null) 
   return response.data
 }
 
+// The employer's own uploaded document (authenticated, so fetched as a blob for preview).
+export const viewDocument = async (documentType) => {
+  const response = await apiClient.get(`/employer/register/document/${documentType}/view`, { responseType: 'blob' })
+  return response.data
+}
+
 export const deleteDocument = async (documentType) => {
   const response = await apiClient.delete(`/employer/register/document/${documentType}`)
   return response.data

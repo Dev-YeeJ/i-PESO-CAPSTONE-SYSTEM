@@ -1,5 +1,6 @@
 // src/pages/employer/components/DocumentUploadZone.jsx
 import { useState, useRef, useEffect } from 'react'
+import DocumentPreviewDialog from './DocumentPreviewDialog'
 
 // Local-time "YYYY-MM-DD" for the expiration date `min` (no past dates).
 const todayLocalDate = () => {
@@ -18,6 +19,7 @@ export default function DocumentUploadZone({
   optional = false,
 }) {
   const [isDragging, setIsDragging] = useState(false)
+  const [previewing, setPreviewing] = useState(false)
   const [fileName, setFileName] = useState(fileMeta?.original_filename || null)
   const [expirationDate, setExpirationDate] = useState(fileMeta?.expiration_date || '')
   const fileInputRef = useRef(null)
@@ -194,8 +196,22 @@ export default function DocumentUploadZone({
               </p>
             )}
 
-            {/* Undo & Change File Actions */}
-            <div className="mt-3.5 flex items-center gap-2">
+            {/* View, Undo & Change File Actions */}
+            <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => setPreviewing(true)}
+                disabled={loading}
+                aria-label={`View ${label}`}
+                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-brand-navy bg-[#e8f0fc] border border-[#c4d9f7] rounded-lg hover:bg-[#dbe7fa] transition-colors shadow-xs disabled:opacity-50"
+                title="Open the uploaded file"
+              >
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+                View
+              </button>
               <button
                 type="button"
                 onClick={handleUndo}
@@ -267,6 +283,16 @@ export default function DocumentUploadZone({
           </div>
         )}
       </div>
+
+      {isUploaded && (
+        <DocumentPreviewDialog
+          open={previewing}
+          documentType={documentType}
+          label={label}
+          fileName={displayFileName}
+          onClose={() => setPreviewing(false)}
+        />
+      )}
     </div>
   )
 }
