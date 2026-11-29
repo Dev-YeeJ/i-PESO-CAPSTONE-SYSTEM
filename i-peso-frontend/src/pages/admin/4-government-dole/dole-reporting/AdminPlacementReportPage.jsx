@@ -7,6 +7,7 @@ import { Card, CardHeader, Button, Badge, AlertBox } from '@/components/ui'
 import { ConfirmModal, PageHeader } from '@/pages/admin/_components'
 import DataTable from '@/pages/admin/_components/DataTable'
 import toast from '@/lib/toast'
+import { formatLongDate } from '@/utils/formatLongDate'
 import {
   listAdminPlacementReports,
   getAdminPlacementReport,
@@ -30,6 +31,8 @@ const FIELD_LABELS = {
   position: 'Position', department: 'Department', address: 'Address',
   educational_attainment: 'Educational Attainment', assigned_company: 'Assigned Company',
 }
+// Shown as "November 3, 2026", the same as the CSV and PDF exports.
+const DATE_FIELDS = ['birth_date', 'date_hired']
 
 
 
@@ -162,7 +165,9 @@ export default function AdminPlacementReportPage() {
                       className="transition-colors hover:bg-slate-50"
                     >
                       {Object.keys(FIELD_LABELS).map((key) => (
-                        <td key={key} className="py-2 pr-3 whitespace-nowrap text-slate-700">{row[key] ?? ''}</td>
+                        <td key={key} className="py-2 pr-3 whitespace-nowrap text-slate-700">
+                          {DATE_FIELDS.includes(key) ? formatLongDate(row[key]) : (row[key] ?? '')}
+                        </td>
                       ))}
                     </MotionRow>
                   ))}

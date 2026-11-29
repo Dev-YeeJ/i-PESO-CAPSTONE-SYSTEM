@@ -163,7 +163,9 @@ class AdminPlacementReportController extends Controller
 
             $placementReport->records()->orderBy('id')->chunk(200, function ($records) use ($handle, $fields) {
                 foreach ($records as $record) {
-                    fputcsv($handle, array_map(fn ($f) => (string) ($record->{$f} ?? ''), $fields));
+                    fputcsv($handle, array_map(fn ($f) => $record->{$f} instanceof \DateTimeInterface
+                        ? $record->{$f}->format('F j, Y')
+                        : (string) ($record->{$f} ?? ''), $fields));
                 }
             });
 
@@ -197,7 +199,7 @@ class AdminPlacementReportController extends Controller
         $employer = $report->employer;
         $dash = '—';
         $orDash = fn ($value) => filled($value) ? (string) $value : $dash;
-        $date = fn ($value) => $value ? Carbon::parse($value)->format('M d, Y') : $dash;
+        $date = fn ($value) => $value ? Carbon::parse($value)->format('F j, Y') : $dash;
         $titleCase = fn ($value) => filled($value) ? ucwords(strtolower(str_replace('_', ' ', (string) $value))) : $dash;
 
         $companyName = $employer?->company_name ?: ($employer?->trade_name ?: 'Unnamed establishment');

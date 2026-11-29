@@ -320,6 +320,30 @@ class PlacementReportFlowTest extends TestCase
         }
     }
 
+    public function test_the_csv_export_writes_dates_in_the_formal_readable_format(): void
+    {
+        $employer = $this->employer();
+        $admin = $this->admin();
+
+        Sanctum::actingAs($employer);
+        $uploadId = $this->postJson('/api/employer/placement-reports/manual', [
+            'coverage_month' => 3, 'coverage_year' => 2026,
+        ])->assertCreated()->json('data.id');
+        $this->putJson("/api/employer/placement-reports/{$uploadId}/records", [
+            'records' => [
+                ['first_name' => 'Ana', 'last_name' => 'Santos', 'date_hired' => '2026-03-10', 'position' => 'Encoder', 'birth_date' => '2000-10-03'],
+            ],
+        ])->assertOk();
+        $this->postJson("/api/employer/placement-reports/{$uploadId}/submit")->assertOk();
+
+        Sanctum::actingAs($admin);
+        $csv = $this->get("/api/admin/placement-reports/{$uploadId}/export")->assertOk()->streamedContent();
+
+        $this->assertStringContainsString('"October 3, 2000"', $csv);
+        $this->assertStringContainsString('"March 10, 2026"', $csv);
+        $this->assertStringNotContainsString('2026-03-10', $csv);
+    }
+
     public function test_manual_entry_cannot_be_submitted_with_no_records(): void
     {
         $employer = $this->employer();
