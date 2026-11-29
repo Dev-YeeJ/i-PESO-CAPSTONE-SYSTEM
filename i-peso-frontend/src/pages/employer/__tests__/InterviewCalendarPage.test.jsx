@@ -49,21 +49,21 @@ describe('InterviewCalendarPage status labels', () => {
   })
   afterEach(() => vi.useRealTimers())
 
-  it('marks the interview in progress as "Happening now" in its calendar block, by the clock', async () => {
+  it('marks the interview in progress as "Ongoing" in its calendar block, by the clock', async () => {
     renderWithProviders(<InterviewCalendarPage />, { route: '/employer/calendar' })
 
     const live = await screen.findByTestId('event-1')
-    expect(within(live).getByText('Happening now')).toBeInTheDocument()
+    expect(within(live).getByText('Ongoing')).toBeInTheDocument()
     expect(live.firstChild).toHaveClass('bg-emerald-600')
     expect(within(screen.getByTestId('event-2')).getByText('Call ended')).toBeInTheDocument()
-    expect(within(screen.getByTestId('event-3')).queryByText('Happening now')).not.toBeInTheDocument()
+    expect(within(screen.getByTestId('event-3')).queryByText('Ongoing')).not.toBeInTheDocument()
   })
 
-  it('labels every block with its status: Upcoming, Happening now or Call ended', async () => {
+  it('labels every block with its status: Upcoming, Ongoing or Call ended', async () => {
     renderWithProviders(<InterviewCalendarPage />, { route: '/employer/calendar' })
 
     expect(within(await screen.findByTestId('event-3')).getByText('Upcoming')).toBeInTheDocument()
-    expect(within(screen.getByTestId('event-1')).getByText('Happening now')).toBeInTheDocument()
+    expect(within(screen.getByTestId('event-1')).getByText('Ongoing')).toBeInTheDocument()
     expect(within(screen.getByTestId('event-2')).getByText('Call ended')).toBeInTheDocument()
   })
 
@@ -79,7 +79,7 @@ describe('InterviewCalendarPage status labels', () => {
     // Today's window is asked for as Manila midnight to midnight, in UTC (how times are stored).
     expect(getEmployerCalendarEvents).toHaveBeenCalledWith({ start: '2026-11-09 16:00:00', end: '2026-11-10 16:00:00' })
 
-    for (const label of ['Upcoming', 'Happening now', 'Call ended / Interview ended']) {
+    for (const label of ['Upcoming', 'Ongoing', 'Call ended / Interview ended']) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0)
     }
   })

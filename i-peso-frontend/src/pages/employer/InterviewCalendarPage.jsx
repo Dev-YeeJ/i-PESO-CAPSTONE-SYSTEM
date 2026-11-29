@@ -20,7 +20,7 @@ const VIEWS = [
 ]
 const VIEW_KEY = 'ipeso.calendar.view'
 
-// Event look per live phase. "Happening now" also gets its own first line, so the
+// Event look per live phase. "Ongoing" also gets its own first line, so the
 // status survives the short blocks of the Week and Day views.
 const EVENT_TONES = {
   upcoming: 'border-transparent bg-brand-navy text-white shadow-sm',
@@ -64,7 +64,7 @@ export default function InterviewCalendarPage() {
   const [view, setView] = useState(initialView)
   const [title, setTitle] = useState('')
   const [dateRange, setDateRange] = useState(null)
-  // Phases are re-checked every 30 seconds, so the page flips Upcoming → Happening now → Call ended.
+  // Phases are re-checked every 30 seconds, so the page flips Upcoming → Ongoing → Call ended.
   const now = useNow()
 
   const eventsQuery = useQuery({
@@ -189,7 +189,7 @@ export default function InterviewCalendarPage() {
               eventClick={handleEventClick}
               eventContent={(arg) => {
                 const { phase, endedLabel: endedText, seekerName, jobTitle, joinUrl, realStart, realEnd } = arg.event.extendedProps
-                const status = phase === 'in_progress' ? 'Happening now' : phase === 'ended' ? endedText : 'Upcoming'
+                const status = phase === 'in_progress' ? 'Ongoing' : phase === 'ended' ? endedText : 'Upcoming'
                 // Real times, so an interview drawn up to midnight still reads 11:31 PM – 12:31 AM.
                 const time = arg.view?.type === 'dayGridMonth' || !realEnd ? arg.timeText : `${timeOf(realStart)} – ${timeOf(realEnd)}`
                 return (
@@ -198,7 +198,7 @@ export default function InterviewCalendarPage() {
                     title={[status, `${time} ${seekerName || arg.event.title}`, jobTitle].filter(Boolean).join(' · ')}
                   >
                     {phase === 'in_progress' ? (
-                      <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide"><LiveDot light />Happening now</div>
+                      <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide"><LiveDot light />Ongoing</div>
                     ) : (
                       <div className={`truncate text-[10px] font-semibold ${STATUS_LINE_TONES[phase] ?? STATUS_LINE_TONES.upcoming}`}>{status}</div>
                     )}
@@ -219,7 +219,7 @@ export default function InterviewCalendarPage() {
 
         <p className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-600">
           <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-brand-navy" aria-hidden="true" />Upcoming</span>
-          <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-emerald-600" aria-hidden="true" />Happening now</span>
+          <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-emerald-600" aria-hidden="true" />Ongoing</span>
           <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm border border-slate-300 bg-slate-100" aria-hidden="true" />Call ended / Interview ended</span>
           <span className="flex items-center gap-1.5"><Video className="h-3 w-3" aria-hidden="true" />Online, the applicant page has the join link</span>
           <span>Select an interview to open the applicant.</span>
@@ -253,7 +253,7 @@ function TodayInterviews({ now, onOpen }) {
       {live.map((event) => (
         <div key={event.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 sm:p-4">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-bold text-white"><LiveDot light />Happening now</span>
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-bold text-white"><LiveDot light />Ongoing</span>
             <div className="min-w-0">
               <p className="truncate font-semibold text-slate-900">{event.seeker_name || event.title}{event.job_title ? `, ${event.job_title}` : ''}</p>
               <p className="text-xs text-slate-600">{timeOf(event.start)} – {timeOf(event.end)} · {formatInterviewMode(event.mode_of_interview)}</p>
