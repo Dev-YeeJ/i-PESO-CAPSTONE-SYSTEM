@@ -22,6 +22,7 @@ import {
   X,
   Mail,
   Phone,
+  Eye,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { Badge, Button, Card } from '@/components/ui'
@@ -30,6 +31,7 @@ import PageHeader from '@/pages/admin/_components/PageHeader'
 import StatCard from '@/pages/admin/_components/StatCard'
 import { adminService } from '@/services/adminService'
 import { downloadBlob } from '@/services/placementReportService'
+import { useReportPreview } from '@/hooks/useReportPreview'
 import SeekerAvatar from './SeekerAvatar'
 import toast from '@/lib/toast'
 
@@ -92,6 +94,13 @@ export default function JobSeekersListPage() {
   const [exporting, setExporting] = useState(false)
 
   // Exports the full filtered result set server-side, not just the visible page.
+  const { openPreview, previewDialog } = useReportPreview()
+  const previewExport = () => openPreview({
+    title: 'Job seekers (CSV)',
+    filename: `job-seekers-${new Date().toISOString().slice(0, 10)}.csv`,
+    load: () => adminService.exportSeekers(buildParams(filters)),
+  })
+
   const handleExport = async () => {
     setExporting(true)
     try {
@@ -230,11 +239,12 @@ export default function JobSeekersListPage() {
 
   return (
     <div className="portal-page">
+      {previewDialog}
       <PageHeader
         title="Job Seeker Management"
         subtitle="Monitor NSRP profile readiness, search by skills and location, and review each case profile in a defense-ready view."
         eyebrow="Constituent CRM"
-        actions={[{
+        actions={[{ label: 'Preview CSV', icon: Eye, variant: 'outline', onClick: previewExport }, {
           label: exporting ? 'Preparing…' : 'Export CSV',
           icon: Download,
           variant: 'outline',

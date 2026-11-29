@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Building2, CalendarDays, CheckCircle2, Download, Filter, Mail, MapPin, Phone, Search, SlidersHorizontal, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Building2, CalendarDays, CheckCircle2, Download, Eye, Filter, Mail, MapPin, Phone, Search, SlidersHorizontal, X } from 'lucide-react'
 import { Badge, Button, Card } from '@/components/ui'
 import DataTable from '@/pages/admin/_components/DataTable'
 import PageHeader from '@/pages/admin/_components/PageHeader'
@@ -10,6 +10,7 @@ import StatCard from '@/pages/admin/_components/StatCard'
 import StatusBadge from '@/pages/admin/_components/StatusBadge'
 import { adminService } from '@/services/adminService'
 import { downloadBlob } from '@/services/placementReportService'
+import { useReportPreview } from '@/hooks/useReportPreview'
 import toast from '@/lib/toast'
 
 // Mirrors Step2CompanyProfile.jsx's INDUSTRY_OPTIONS (and Employer::INDUSTRIES backend-side) — keep in sync.
@@ -73,6 +74,13 @@ export default function EmployersListPage() {
   const [exporting, setExporting] = useState(false)
 
   // Exports the full filtered result set server-side, not just the visible page.
+  const { openPreview, previewDialog } = useReportPreview()
+  const previewExport = () => openPreview({
+    title: 'Employer directory (CSV)',
+    filename: `employers-${new Date().toISOString().slice(0, 10)}.csv`,
+    load: () => adminService.exportEmployers(buildParams(filters)),
+  })
+
   const handleExport = async () => {
     setExporting(true)
     try {
@@ -205,11 +213,13 @@ export default function EmployersListPage() {
 
   return (
     <div className="portal-page">
+      {previewDialog}
       <PageHeader
         title="Employer Directory"
         subtitle="Audit companies, verify business legitimacy, and manage DOLE compliance with a cleaner admin view."
         eyebrow="Constituent CRM"
         actions={[
+          { label: 'Preview CSV', icon: Eye, variant: 'outline', onClick: previewExport },
           { label: exporting ? 'Preparing…' : 'Export CSV', icon: Download, variant: 'outline', onClick: handleExport },
           { label: 'Open verification queue', variant: 'primary', onClick: () => navigate('/admin/verification-queue') },
         ]}

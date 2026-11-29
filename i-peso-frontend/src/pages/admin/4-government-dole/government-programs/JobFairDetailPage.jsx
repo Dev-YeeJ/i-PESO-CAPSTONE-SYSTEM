@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 // eslint-disable-next-line no-unused-vars
 import { motion, AnimatePresence } from 'framer-motion'
 import { CheckCircle2, ClipboardEdit, Download, Eye, FileText, Flame, Mail, RefreshCw, Save, Search, ShieldCheck, TrendingUp, UserCheck, Users, XCircle, ChevronLeft, ChevronRight } from 'lucide-react'
+import PreviewReportButton from '@/components/reports/PreviewReportButton'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Badge, Button, Card, CardHeader, LoadingSkeleton, StatCard } from '@/components/ui'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
@@ -284,6 +285,7 @@ export default function JobFairDetailPage() {
                 ) : (
                   <Badge status="pending" className="shrink-0">Not published</Badge>
                 )}
+                <PreviewReportButton title="Announcement letter" filename={`job-fair-invitation-${id}.pdf`} load={() => adminService.downloadJobFairInvitation(id)} />
                 <Button variant="outline" icon={FileText} onClick={() => blobDownload(() => adminService.downloadJobFairInvitation(id), `job-fair-invitation-${id}.pdf`)}>
                   Announcement PDF
                 </Button>
@@ -378,7 +380,9 @@ export default function JobFairDetailPage() {
               <p className="text-xs font-semibold text-emerald-700/80">List of seekers who registered at the info desk</p>
             </div>
             <div className="flex gap-2">
+              <PreviewReportButton size="sm" label="Preview PDF" title="Attendance (PDF)" filename={`job-fair-attendance-${id}.pdf`} load={() => adminService.downloadJobFairAttendancePdf(id)} />
               <Button size="sm" variant="outline" icon={Download} onClick={() => blobDownload(() => adminService.downloadJobFairAttendancePdf(id), `job-fair-attendance-${id}.pdf`)}>Download PDF</Button>
+              <PreviewReportButton size="sm" label="Preview Excel" title="Attendance (Excel)" filename={`job-fair-attendance-${id}.csv`} load={() => adminService.downloadJobFairAttendanceExcel(id)} />
               <Button size="sm" variant="outline" icon={Download} onClick={() => blobDownload(() => adminService.downloadJobFairAttendanceExcel(id), `job-fair-attendance-${id}.csv`)}>Download Excel</Button>
             </div>
           </Card>
@@ -456,6 +460,7 @@ export default function JobFairDetailPage() {
                     <Button size="sm" variant="outline" icon={Eye} onClick={() => setViewingReport(r)}>
                       View
                     </Button>
+                    <PreviewReportButton size="sm" label="Preview form" title="RO1-JF Form 3" filename={`ro1-jf-form-3-${r.id}.pdf`} load={() => adminService.downloadJobFairResult(r.id)} />
                     <Button size="sm" variant="outline" icon={Download} onClick={() => blobDownload(() => adminService.downloadJobFairResult(r.id), `ro1-jf-form-3-${r.id}.pdf`)}>
                       RO1-JF Form 3
                     </Button>

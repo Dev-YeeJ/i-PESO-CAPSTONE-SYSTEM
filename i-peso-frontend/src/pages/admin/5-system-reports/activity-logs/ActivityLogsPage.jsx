@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import toast from '@/lib/toast'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Activity, CalendarClock, Download, RefreshCw, RotateCcw, ShieldAlert, UserRound, Users, X } from 'lucide-react'
+import { Activity, CalendarClock, Download, Eye, RefreshCw, RotateCcw, ShieldAlert, UserRound, Users, X } from 'lucide-react'
+import { useReportPreview } from '@/hooks/useReportPreview'
 import { Badge, Button, Card, StatCard } from '@/components/ui'
 import PageHeader from '@/pages/admin/_components/PageHeader'
 import DataTable from '@/pages/admin/_components/DataTable'
@@ -79,6 +80,13 @@ export default function ActivityLogPage() {
     setSearchParams({}, { replace: true })
   }
 
+  const { openPreview, previewDialog } = useReportPreview()
+  const previewExport = () => openPreview({
+    title: 'Activity log (CSV)',
+    filename: `activity-log-${new Date().toISOString().slice(0, 10)}.csv`,
+    load: () => adminService.exportActivityLogs(filters),
+  })
+
   const exportAll = async () => {
     setExporting(true)
     try {
@@ -105,12 +113,14 @@ export default function ActivityLogPage() {
 
   return (
     <div className="portal-page">
+      {previewDialog}
       <PageHeader
         title="Activity Log"
         subtitle="Everything job seekers, employers, PESO staff and interns do in i-PESO, including who opened whose personal data."
         eyebrow="System & Reports"
         actions={[
           { label: 'Refresh', icon: RefreshCw, variant: 'outline', onClick: () => refetch() },
+          { label: 'Preview CSV', icon: Eye, variant: 'outline', onClick: previewExport },
           { label: exporting ? 'Exporting…' : 'Export to CSV', icon: Download, variant: 'outline', onClick: () => !exporting && exportAll() },
         ]}
       />

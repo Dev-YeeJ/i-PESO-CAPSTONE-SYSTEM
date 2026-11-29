@@ -9,6 +9,7 @@ import { ConfirmModal, StatusBadge } from '@/pages/admin/_components'
 import { adminService } from '@/services/adminService'
 import JobFairsCalendar from './components/JobFairsCalendar'
 import { LayoutList, Calendar as CalendarIcon } from 'lucide-react'
+import PreviewReportButton from '@/components/reports/PreviewReportButton'
 import { useAuthStore } from '@/stores/authStore'
 import { canManage } from '@/utils/adminAccess'
 import PortalPageHeader from '@/components/shell/PortalPageHeader'
@@ -209,7 +210,9 @@ export default function JobFairsListPage() {
                   <h2 className="mt-4 truncate text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{fair.title}</h2>
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  <PreviewReportButton size="sm" label="Preview PDF" title={`${fair.title}: attendance (PDF)`} filename={`job-fair-attendance-${fair.job_fair_id}.pdf`} load={() => adminService.downloadJobFairAttendancePdf(fair.job_fair_id)} />
                   <Button variant="outline" size="sm" icon={FileText} onClick={() => blobDownload(() => adminService.downloadJobFairAttendancePdf(fair.job_fair_id), `job-fair-attendance-${fair.job_fair_id}.pdf`)}>PDF</Button>
+                  <PreviewReportButton size="sm" label="Preview CSV" title={`${fair.title}: attendance (CSV)`} filename={`job-fair-attendance-${fair.job_fair_id}.csv`} load={() => adminService.downloadJobFairAttendanceExcel(fair.job_fair_id)} />
                   <Button variant="outline" size="sm" icon={FileSpreadsheet} onClick={() => blobDownload(() => adminService.downloadJobFairAttendanceExcel(fair.job_fair_id), `job-fair-attendance-${fair.job_fair_id}.csv`)}>CSV</Button>
                   <Button variant="outline" icon={UsersRound} onClick={() => navigate(`/admin/job-fairs/${fair.job_fair_id}`)}>Manage</Button>
                   {canAct && (

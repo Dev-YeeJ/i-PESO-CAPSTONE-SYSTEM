@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Html5Qrcode } from 'html5-qrcode'
 import { useNavigate, useParams } from 'react-router-dom'
-import { CheckCircle2, Clock3, Search, XCircle, FileText, FileSpreadsheet, SwitchCamera, UserPlus, RefreshCw, Users } from 'lucide-react'
+import { CheckCircle2, Clock3, Search, XCircle, Eye, FileText, FileSpreadsheet, SwitchCamera, UserPlus, RefreshCw, Users } from 'lucide-react'
+import { useReportPreview } from '@/hooks/useReportPreview'
 import toast from '@/lib/toast'
 import { AlertBox, Badge, Button, Card } from '@/components/ui'
 import PageHeader from '@/pages/admin/_components/PageHeader'
@@ -201,6 +202,8 @@ export default function JobFairCheckInPage() {
     return () => clearTimeout(timeout)
   }, [search, id])
 
+  const { openPreview, previewDialog } = useReportPreview()
+
   const blobDownload = async (work, filename) => {
     try {
       const blob = await work()
@@ -227,12 +230,15 @@ export default function JobFairCheckInPage() {
 
   return (
     <div className="portal-page">
+      {previewDialog}
       <PageHeader
         title="Scan Attendance"
         subtitle="Scan a seeker's digital pass to verify pre-registration and mark attendance."
         eyebrow="Info Desk"
         actions={[
+          { label: 'Preview PDF', icon: Eye, variant: 'outline', onClick: () => openPreview({ title: 'Attendance (PDF)', filename: `job-fair-attendance-${id}.pdf`, load: () => adminService.downloadJobFairAttendancePdf(id) }) },
           { label: 'PDF', icon: FileText, variant: 'outline', onClick: () => blobDownload(() => adminService.downloadJobFairAttendancePdf(id), `job-fair-attendance-${id}.pdf`) },
+          { label: 'Preview CSV', icon: Eye, variant: 'outline', onClick: () => openPreview({ title: 'Attendance (CSV)', filename: `job-fair-attendance-${id}.csv`, load: () => adminService.downloadJobFairAttendanceExcel(id) }) },
           { label: 'CSV', icon: FileSpreadsheet, variant: 'outline', onClick: () => blobDownload(() => adminService.downloadJobFairAttendanceExcel(id), `job-fair-attendance-${id}.csv`) },
           { label: 'Back to event', onClick: () => navigate(`/admin/job-fairs/${id}`), variant: 'secondary' }
         ]}
