@@ -28,6 +28,7 @@ vi.mock('jspdf', () => ({
     getTextWidth(text) { return String(text).length * 4 }
     splitTextToSize(text) { return [String(text)] }
     save(name) { this.saved = name }
+    output(type) { return type === 'blob' ? new Blob(['%PDF'], { type: 'application/pdf' }) : '' }
   },
 }))
 
@@ -97,6 +98,16 @@ describe('chart report export', () => {
     expect(pdf.pages[3]).toContain('Welding')
     expect(pdf.pages[4].join(' ')).toContain('Page 5 of 5')
     expect(progress.at(-1)).toEqual({ done: 2, total: 2, label: 'Saving the PDF' })
+  })
+
+  it('hands back the full report as a PDF file for preview instead of saving it', async () => {
+    const blob = await downloadAllCharts({ context, format: 'pdf', deliver: 'blob', specs: [gender, skills] })
+
+    const [pdf] = pdfs
+    expect(blob).toBeInstanceOf(Blob)
+    expect(blob.type).toBe('application/pdf')
+    expect(pdf.saved).toBeNull()
+    expect(pdf.pages.at(-1).join(' ')).toContain('Page 3 of 3') // footers are still drawn
   })
 
   it('zips each chart as a template image with its data as CSV', async () => {

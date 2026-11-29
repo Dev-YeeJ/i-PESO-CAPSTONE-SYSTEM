@@ -50,9 +50,10 @@ export async function downloadChart(spec, context, format) {
  * @param {object[]} [options.appendix] extra tables: [{ title, columns: [label], rows: [[...]], notes }]
  * @param {'pdf'|'zip'} options.format
  * @param {'png'|'jpg'} [options.imageFormat]  image type inside the ZIP
+ * @param {'save'|'blob'} [options.deliver]  'blob' returns the PDF file (for preview) instead of saving it
  * @param {(p: { done: number, total: number, label: string }) => void} [options.onProgress]
  */
-export async function downloadAllCharts({ context, specs, summary, appendix = [], format, imageFormat = 'png', onProgress = () => {} }) {
+export async function downloadAllCharts({ context, specs, summary, appendix = [], format, imageFormat = 'png', deliver = 'save', onProgress = () => {} }) {
   const ctx = withDefaults(context)
   const drawable = specs.filter(hasChartData)
   const total = drawable.length
@@ -98,6 +99,7 @@ export async function downloadAllCharts({ context, specs, summary, appendix = []
     contents.push({ title: table.title, page: report.addTablePage(table) })
   }
   report.drawCover(contents)
+  if (deliver === 'blob') return report.toBlob()
   onProgress({ done: total, total, label: 'Saving the PDF' })
   return report.save(baseName)
 }
@@ -315,8 +317,19 @@ class PdfReport {
     }
   }
 
-  /** Footer on every page: source, generated time, page x of y. */
   save(filename) {
+    this.drawFooters()
+    this.pdf.save(filename)
+  }
+
+  /** The finished PDF as a file, for preview. */
+  toBlob() {
+    this.drawFooters()
+    return this.pdf.output('blob')
+  }
+
+  /** Footer on every page: source, generated time, page x of y. */
+  drawFooters() {
     const { pdf, margin, width, height } = this
     const pages = pdf.getNumberOfPages()
     for (let page = 1; page <= pages; page += 1) {
@@ -326,7 +339,6 @@ class PdfReport {
       pdf.text(SOURCE, margin, height - 28)
       pdf.text(`Generated ${formatStamp(this.context.generatedAt)}  ·  Page ${page} of ${pages}`, width - margin, height - 28, { align: 'right' })
     }
-    pdf.save(filename)
   }
 }
 

@@ -53,6 +53,20 @@ describe('chart download menus', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: /Download all/ })).toBeEnabled())
   })
 
+  it('previews the full report before downloading it', async () => {
+    exportMock.downloadAllCharts.mockResolvedValue(new Blob(['%PDF'], { type: 'application/pdf' }))
+    URL.createObjectURL = vi.fn(() => 'blob:full')
+    URL.revokeObjectURL = vi.fn()
+    const user = userEvent.setup()
+    render(<DownloadAllCharts specs={[gender]} context={context} summary={{ rows: [] }} />)
+
+    await user.click(screen.getByRole('button', { name: /Download all/ }))
+    await user.click(screen.getByRole('menuitem', { name: /Preview full report \(PDF\)/ }))
+
+    expect(await screen.findByTitle(/preview$/)).toHaveAttribute('src', 'blob:full')
+    expect(exportMock.downloadAllCharts).toHaveBeenCalledWith(expect.objectContaining({ format: 'pdf', deliver: 'blob' }))
+  })
+
   it('offers every chart as a ZIP of JPG images', async () => {
     exportMock.downloadAllCharts.mockResolvedValue()
     const user = userEvent.setup()

@@ -1,10 +1,12 @@
 import { createElement, useEffect, useId, useRef, useState } from 'react'
-import { ChevronDown, FileArchive, FileDown, FileImage } from 'lucide-react'
+import { ChevronDown, Eye, FileArchive, FileDown, FileImage } from 'lucide-react'
 import toast from '@/lib/toast'
 import { Button } from '@/components/ui'
-import { hasChartData } from '@/utils/chartTable'
+import { hasChartData, reportFileName } from '@/utils/chartTable'
+import { useReportPreview } from '@/hooks/useReportPreview'
 
 const OPTIONS = [
+  { id: 'preview', format: 'pdf', preview: true, icon: Eye, label: 'Preview full report (PDF)', hint: 'See the full report before downloading it.' },
   { id: 'pdf', format: 'pdf', icon: FileDown, label: 'Full report (PDF)', hint: 'Cover, contents, summary, then every chart with its numbers.' },
   { id: 'zip-png', format: 'zip', imageFormat: 'png', icon: FileArchive, label: 'All charts as PNG (ZIP)', hint: 'Each chart as an A4 PNG in the template, plus its data as CSV.' },
   { id: 'zip-jpg', format: 'zip', imageFormat: 'jpg', icon: FileImage, label: 'All charts as JPG (ZIP)', hint: 'Each chart as an A4 JPG (smaller files), plus its data as CSV.' },
@@ -20,6 +22,7 @@ export default function DownloadAllCharts({ specs, context, summary, appendix, d
   const rootRef = useRef(null)
   const menuId = useId()
   const chartCount = specs.filter(hasChartData).length
+  const { openPreview, previewDialog } = useReportPreview()
 
   useEffect(() => {
     if (!open) return undefined
@@ -33,8 +36,19 @@ export default function DownloadAllCharts({ specs, context, summary, appendix, d
     }
   }, [open])
 
-  const run = async ({ format, imageFormat }) => {
+  const run = async ({ format, imageFormat, preview }) => {
     setOpen(false)
+    if (preview) {
+      openPreview({
+        title: context.reportTitle ?? 'Full report',
+        filename: reportFileName(context.reportTitle ?? 'i-PESO Report', 'pdf', new Date()),
+        load: async () => {
+          const { downloadAllCharts } = await import('@/utils/chartReportExport')
+          return downloadAllCharts({ context, specs, summary, appendix, format: 'pdf', deliver: 'blob' })
+        },
+      })
+      return
+    }
     setProgress({ done: 0, total: chartCount, label: 'Starting…' })
     try {
       const { downloadAllCharts } = await import('@/utils/chartReportExport')
@@ -53,6 +67,7 @@ export default function DownloadAllCharts({ specs, context, summary, appendix, d
 
   return (
     <div ref={rootRef} className="relative">
+      {previewDialog}
       <Button
         variant="outline"
         icon={FileDown}
