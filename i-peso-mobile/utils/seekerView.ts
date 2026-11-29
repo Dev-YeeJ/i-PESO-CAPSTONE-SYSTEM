@@ -203,14 +203,14 @@ export function interviewPhase(interview: InterviewLike, now = Date.now()) {
 
 /**
  * "Call ended" for online/phone, "Interview ended" for face-to-face. Pass `now` from useNow()
- * so a screen left open flips Upcoming → Happening now → Call ended on its own.
+ * so a screen left open flips Upcoming → Ongoing → Call ended on its own.
  */
 export function interviewPhaseText(interview: InterviewLike, now = Date.now()) {
   switch (interviewPhase(interview, now)) {
     case 'ended':
       return interview?.mode_of_interview === 'face_to_face' ? 'Interview ended' : 'Call ended'
     case 'in_progress':
-      return 'Happening now'
+      return 'Ongoing'
     case 'cancelled':
       return 'Interview cancelled'
     default:

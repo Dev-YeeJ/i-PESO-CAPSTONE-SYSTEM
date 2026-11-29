@@ -80,7 +80,7 @@ export default function MyApplications() {
   // Wide screens show the list beside a details panel; smaller ones keep the
   // cards and open details in a dialog.
   const wide = useMediaQuery('(min-width: 1024px)')
-  // Redraws every 30 seconds so interview labels flip Upcoming → Happening now → Call ended.
+  // Redraws every 30 seconds so interview labels flip Upcoming → Ongoing → Call ended.
   useNow()
   const [writingReview, setWritingReview] = useState(null)
   // Which reviews each application allows (Verified Mutual Feedback System).
@@ -527,7 +527,7 @@ function ApplicationDetailBody({ application }) {
         <div className={`rounded-2xl border p-5 ${muted ? 'border-slate-200 bg-slate-50' : 'border-[#c4d9f7] bg-[#e8f0fc]'}`}>
           <div className={`mb-4 flex flex-col justify-between gap-4 border-b pb-4 sm:flex-row sm:items-center ${muted ? 'border-slate-200' : 'border-[#c4d9f7]'}`}>
             <div>
-              <p className={`text-xs font-bold ${muted ? 'text-slate-600' : 'text-brand-navy'}`}>{ended ? phase.label : phase.phase === 'cancelled' ? 'Interview cancelled' : phase.phase === 'in_progress' ? 'Interview happening now' : 'Interview scheduled'}</p>
+              <p className={`text-xs font-bold ${muted ? 'text-slate-600' : 'text-brand-navy'}`}>{ended ? phase.label : phase.phase === 'cancelled' ? 'Interview cancelled' : phase.phase === 'in_progress' ? 'Interview ongoing' : 'Interview scheduled'}</p>
               <p className={`mt-1 text-lg font-bold ${muted ? 'text-slate-800' : 'text-brand-navy'}`}>{formatInterviewTime(interview.schedule)}</p>
             </div>
             <span className={`inline-flex items-center gap-1.5 self-start rounded-full border px-3 py-1.5 text-xs font-bold shadow-sm sm:self-auto ${phase.tone}`}>{phase.phase === 'in_progress' && <LiveDot />}{phase.label}</span>

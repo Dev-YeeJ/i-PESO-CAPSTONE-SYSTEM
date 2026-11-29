@@ -231,7 +231,7 @@ export default function InterviewCalendarPage() {
 
 /**
  * Today at a glance, whatever week or view the calendar shows: any interview
- * happening now (with its join link), else the next one today.
+ * ongoing (with its join link), else the next one today.
  */
 function TodayInterviews({ now, onOpen }) {
   const today = manilaTodayWindow(now)

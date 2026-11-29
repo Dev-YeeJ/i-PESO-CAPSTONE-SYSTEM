@@ -264,7 +264,7 @@ function ApplicationCard({
   const job = application.job
   const m = useMotion()
   const interview = application.interview
-  // Re-checked every 30 seconds so the label flips Upcoming → Happening now → Call ended.
+  // Re-checked every 30 seconds so the label flips Upcoming → Ongoing → Call ended.
   const now = useNow()
   const phase = interview ? interviewPhase(interview, now) : null
   const interviewEnded = phase === 'ended'

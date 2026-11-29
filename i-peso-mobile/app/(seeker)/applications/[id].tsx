@@ -32,7 +32,7 @@ export default function ApplicationDetailScreen() {
   const insets = useSafeAreaInsets()
   const [withdrawError, setWithdrawError] = useState('')
   const [reportOpen, setReportOpen] = useState(false)
-  // Re-checked every 30 seconds so the interview label flips Upcoming → Happening now → Call ended.
+  // Re-checked every 30 seconds so the interview label flips Upcoming → Ongoing → Call ended.
   const now = useNow()
 
   const { data: application, isLoading, error } = useQuery({
@@ -200,7 +200,7 @@ export default function ApplicationDetailScreen() {
             <View style={styles.interviewCard}>
               <View style={styles.interviewHead}>
                 <MaterialIcons name="event-available" size={22} color={colors.link} />
-                <Text style={styles.interviewTitle}>{interviewPhase(application.interview, now) === 'in_progress' ? 'Interview happening now' : 'Interview'}</Text>
+                <Text style={styles.interviewTitle}>{interviewPhase(application.interview, now) === 'in_progress' ? 'Interview ongoing' : 'Interview'}</Text>
                 <View style={styles.interviewPhaseRow}>
                   {interviewPhase(application.interview, now) === 'in_progress' ? <LiveDot /> : null}
                   <Badge variant={interviewPhaseVariant(application.interview, now)} style={interviewPhaseVariant(application.interview, now) === 'success' ? undefined : styles.interviewPhase}>{interviewPhaseText(application.interview, now)}</Badge>

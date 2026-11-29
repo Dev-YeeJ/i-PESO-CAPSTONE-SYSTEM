@@ -19,13 +19,13 @@ describe('interview labels update on their own', () => {
   })
   afterEach(() => vi.useRealTimers())
 
-  it('flips the applicant chip from the time to "Happening now" without a reload', () => {
+  it('flips the applicant chip from the time to "Ongoing" without a reload', () => {
     render(<InterviewPhaseChip interview={interview} />)
-    expect(screen.queryByText('Happening now')).not.toBeInTheDocument()
+    expect(screen.queryByText('Ongoing')).not.toBeInTheDocument()
 
     act(() => { vi.advanceTimersByTime(NOW_TICK_MS) })
 
-    expect(screen.getByText('Happening now')).toBeInTheDocument()
+    expect(screen.getByText('Ongoing')).toBeInTheDocument()
   })
 
   it('moves the interview card to "Call ended" once the hour is over, dropping the join link', () => {

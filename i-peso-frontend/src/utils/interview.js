@@ -38,7 +38,7 @@ export function interviewPhaseLabel(interview, now) {
     case 'ended':
       return { phase, label: endedLabel(interview), tone: 'border-slate-300 bg-slate-100 text-slate-700' }
     case 'in_progress':
-      return { phase, label: 'Happening now', tone: 'border-emerald-200 bg-emerald-50 text-emerald-800' }
+      return { phase, label: 'Ongoing', tone: 'border-emerald-200 bg-emerald-50 text-emerald-800' }
     case 'cancelled':
       return { phase, label: 'Interview cancelled', tone: 'border-red-200 bg-red-50 text-red-700' }
     case 'upcoming':

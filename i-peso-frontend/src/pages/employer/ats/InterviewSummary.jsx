@@ -10,7 +10,7 @@ import {
 
 const HEADINGS = {
   upcoming: 'Interview scheduled',
-  in_progress: 'Interview happening now',
+  in_progress: 'Interview ongoing',
   cancelled: 'Interview cancelled',
 }
 

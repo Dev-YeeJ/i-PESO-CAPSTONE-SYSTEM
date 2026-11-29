@@ -7,7 +7,7 @@ import { colors } from '@/theme'
 const SIZE = 8
 
 /**
- * Pulsing dot for "Happening now" (mirrors i-peso-frontend/src/components/interview/LiveDot.jsx).
+ * Pulsing dot for "Ongoing" (mirrors i-peso-frontend/src/components/interview/LiveDot.jsx).
  * Decorative: the label next to it says the same thing, so screen readers skip it. The pulse
  * stops when the OS "Reduce Motion" setting is on.
  */

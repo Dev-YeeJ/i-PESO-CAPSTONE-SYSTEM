@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { AppState } from 'react-native'
 
 // Mirrors i-peso-frontend/src/hooks/useNow.js: one shared clock for time-based labels
-// ("Upcoming" → "Happening now" → "Call ended"), so a screen left open flips on its own.
+// ("Upcoming" → "Ongoing" → "Call ended"), so a screen left open flips on its own.
 // A single timer serves every component using it, and it only runs while something is
 // listening. Phones pause timers in the background, so the clock also catches up the
 // moment the app comes back to the foreground.

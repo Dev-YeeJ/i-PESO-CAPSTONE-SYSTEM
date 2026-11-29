@@ -1,5 +1,5 @@
 /**
- * Pulsing dot for "Happening now". Decorative: the label next to it says the same
+ * Pulsing dot for "Ongoing". Decorative: the label next to it says the same
  * thing, so screen readers skip it. The pulse stops for people who prefer reduced
  * motion. `light` is for use on a green background.
  */

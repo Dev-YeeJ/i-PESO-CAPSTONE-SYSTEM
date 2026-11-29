@@ -5,7 +5,7 @@ const start = new Date('2026-11-10T09:00:00+08:00').getTime()
 const online = { mode_of_interview: 'online', schedule: '2026-11-10T09:00:00+08:00', ends_at: '2026-11-10T10:00:00+08:00', phase: 'upcoming' }
 
 describe('interviewPhase', () => {
-  it('moves from upcoming to happening now to ended on the clock, even with a stale server phase', () => {
+  it('moves from upcoming to ongoing to ended on the clock, even with a stale server phase', () => {
     expect(interviewPhase(online, start - 1)).toBe('upcoming')
     expect(interviewPhase(online, start + 10 * 60_000)).toBe('in_progress')
     expect(interviewPhase(online, start + 60 * 60_000)).toBe('ended')
@@ -42,7 +42,7 @@ describe('calendarEventPhase', () => {
 describe('nextInterviewOf', () => {
   const at = (iso, extra = {}) => ({ status: 'interview', interview: { mode_of_interview: 'online', schedule: iso, ...extra } })
 
-  it('keeps an interview that is happening now ahead of later ones', () => {
+  it('keeps an interview that is ongoing ahead of later ones', () => {
     const live = at('2026-11-10T09:00:00+08:00')
     const later = at('2026-11-10T13:00:00+08:00')
     expect(nextInterviewOf([later, live], start + 15 * 60_000)).toBe(live)

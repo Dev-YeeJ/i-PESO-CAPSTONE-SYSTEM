@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-// One shared clock for time-based labels ("Upcoming" → "Happening now" → "Call ended"),
+// One shared clock for time-based labels ("Upcoming" → "Ongoing" → "Call ended"),
 // so a page left open flips on its own. A single timer serves every component using
 // it, and it only runs while something is listening.
 export const NOW_TICK_MS = 30_000
