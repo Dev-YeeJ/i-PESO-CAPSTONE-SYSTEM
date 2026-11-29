@@ -26,7 +26,16 @@ vi.mock('jspdf', () => ({
     text(text) { this.pages[this.current].push(String(text)); return this }
     addImage() { this.pages[this.current].push('[image]'); return this }
     getTextWidth(text) { return String(text).length * 4 }
-    splitTextToSize(text) { return [String(text)] }
+    // Wraps like jsPDF: words onto lines no wider than `width` (4pt per character here).
+    splitTextToSize(text, width = Infinity) {
+      const lines = []
+      let line = ''
+      for (const word of String(text).split(' ')) {
+        const next = line ? `${line} ${word}` : word
+        if (line && next.length * 4 > width) { lines.push(line); line = word } else line = next
+      }
+      return [...lines, line]
+    }
     save(name) { this.saved = name }
     output(type) { return type === 'blob' ? new Blob(['%PDF'], { type: 'application/pdf' }) : '' }
   },
@@ -145,6 +154,16 @@ describe('chart report export', () => {
       expect(node.style.height).toBe('1415px') // 1000 × 842 / 595
     }
     expect(clicked).toEqual(['gender-distribution-2026-11-23.png', 'gender-distribution-2026-11-23.jpg'])
+  })
+
+  it('prints full column names and labels in the PDF table, never cut short with "…"', async () => {
+    // Wider than the label column (the fake PDF measures 4pt per character), so it must wrap.
+    const longName = 'Technical-Vocational Graduate with National Certificate II in Shielded Metal Arc Welding (TESDA accredited)'
+    await downloadChart({ ...skills, items: [{ label: longName, value: 9 }] }, context, 'pdf')
+
+    const drawn = pdfs[0].pages[0].join(' ')
+    expect(drawn).not.toContain('…')
+    for (const word of ['Technical-Vocational', 'Shielded', 'accredited)']) expect(drawn).toContain(word)
   })
 
   it('saves the numbers alone as CSV', async () => {

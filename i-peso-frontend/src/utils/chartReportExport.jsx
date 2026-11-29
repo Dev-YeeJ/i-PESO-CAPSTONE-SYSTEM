@@ -233,24 +233,35 @@ class PdfReport {
     return page
   }
 
-  /** A bordered table that continues on the next page when it runs out of room. */
+  /**
+   * A bordered table that continues on the next page when it runs out of room. Long
+   * column names and cells wrap onto more lines (the row grows) — never cut short.
+   */
   table(y, columns, rows, total, fractions) {
     const { pdf, margin, contentWidth } = this
-    const rowHeight = 16
+    const lineHeight = 10
     const widths = fractions
       ? fractions.map((fraction) => fraction * contentWidth)
       : columnWidths(columns, contentWidth)
     const drawRow = (cells, { header = false, bold = false, swatch = null } = {}) => {
+      pdf.setFont('helvetica', header || bold ? 'bold' : 'normal').setFontSize(8.5)
+      const lines = cells.map((cell, index) => {
+        const room = widths[index] - 10 - (index === 0 && swatch ? 10 : 0)
+        return pdf.splitTextToSize(String(cell ?? ''), room)
+      })
+      const rowHeight = Math.max(16, Math.max(...lines.map((cellLines) => cellLines.length)) * lineHeight + 6)
+
       if (y + rowHeight > this.bottom) {
         this.newPage()
         y = this.compactHeader()
         if (!header) drawRow(columns.map((column) => column.label), { header: true })
+        pdf.setFont('helvetica', header || bold ? 'bold' : 'normal').setFontSize(8.5)
       }
       let x = margin
       if (header || bold) pdf.setFillColor(header ? 241 : 248, header ? 245 : 250, header ? 249 : 252).rect(margin, y, contentWidth, rowHeight, 'F')
       pdf.setDrawColor(...BORDER).setLineWidth(0.5)
-      pdf.setFont('helvetica', header || bold ? 'bold' : 'normal').setFontSize(8.5).setTextColor(15, 23, 42)
-      cells.forEach((cell, index) => {
+      pdf.setTextColor(15, 23, 42)
+      cells.forEach((_, index) => {
         const w = widths[index]
         pdf.rect(x, y, w, rowHeight)
         const right = columns[index]?.align === 'right'
@@ -259,8 +270,9 @@ class PdfReport {
           pdf.setFillColor(swatch).rect(x + 5, y + 5, 6, 6, 'F')
           textX += 10
         }
-        const room = w - 10 - (index === 0 && swatch ? 10 : 0)
-        pdf.text(fit(pdf, String(cell ?? ''), room), textX, y + 11, { align: right ? 'right' : 'left' })
+        lines[index].forEach((line, lineIndex) => {
+          pdf.text(line, textX, y + 11 + lineIndex * lineHeight, { align: right ? 'right' : 'left' })
+        })
         x += w
       })
       y += rowHeight
