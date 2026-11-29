@@ -10,13 +10,17 @@ export const saveCompanyProfile = async (formData) => {
   return response.data
 }
 
-export const uploadDocument = async (documentType, file, expirationDate = null) => {
+export const uploadDocument = async (documentType, file, expirationDate = null, onProgress = null) => {
   const formData = new FormData()
   formData.append('document_type', documentType)
   formData.append('document_file', file)
   if (expirationDate) formData.append('expiration_date', expirationDate)
 
-  const response = await apiClient.post('/employer/register/step-3', formData)
+  const response = await apiClient.post('/employer/register/step-3', formData, {
+    onUploadProgress: onProgress
+      ? (event) => { if (event.total) onProgress(Math.round((event.loaded * 100) / event.total)) }
+      : undefined,
+  })
   return response.data
 }
 

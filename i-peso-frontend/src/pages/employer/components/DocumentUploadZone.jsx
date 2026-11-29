@@ -1,6 +1,7 @@
 // src/pages/employer/components/DocumentUploadZone.jsx
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef } from 'react'
 import DocumentPreviewDialog from './DocumentPreviewDialog'
+import { documentLabel } from './documentLabels'
 
 // Local-time "YYYY-MM-DD" for the expiration date `min` (no past dates).
 const todayLocalDate = () => {
@@ -16,25 +17,19 @@ export default function DocumentUploadZone({
   onUpload,
   onUndo,
   loading,
+  progress = null,
+  pendingFileName = null,
   optional = false,
 }) {
   const [isDragging, setIsDragging] = useState(false)
   const [previewing, setPreviewing] = useState(false)
-  const [fileName, setFileName] = useState(fileMeta?.original_filename || null)
-  const [expirationDate, setExpirationDate] = useState(fileMeta?.expiration_date || '')
+  // Only the date typed before the first upload lives here; once saved, the
+  // server's copy (fileMeta) is what the card shows.
+  const [typedExpirationDate, setExpirationDate] = useState('')
+  const expirationDate = typedExpirationDate || fileMeta?.expiration_date || ''
   const fileInputRef = useRef(null)
 
   const requiresExpiration = documentType === 'mayors_permit'
-
-  // Keep local filename and expiration date in sync when fileMeta updates from server
-  useEffect(() => {
-    if (fileMeta?.original_filename) {
-      setFileName(fileMeta.original_filename)
-    }
-    if (fileMeta?.expiration_date) {
-      setExpirationDate(fileMeta.expiration_date)
-    }
-  }, [fileMeta])
 
   const handleDragOver = (e) => {
     e.preventDefault()
@@ -81,14 +76,14 @@ export default function DocumentUploadZone({
       return
     }
 
-    setFileName(file.name)
+    // The card keeps showing the saved file until the server confirms the new one.
+    if (fileInputRef.current) fileInputRef.current.value = ''
     await onUpload(file, requiresExpiration ? expirationDate : null)
   }
 
   const handleUndo = async (e) => {
     e?.preventDefault()
     e?.stopPropagation()
-    setFileName(null)
     if (fileInputRef.current) {
       fileInputRef.current.value = ''
     }
@@ -102,26 +97,12 @@ export default function DocumentUploadZone({
     fileInputRef.current?.click()
   }
 
-  const getDocumentLabel = (type) => {
-    const labels = {
-      'mayors_permit': "Mayor's Permit",
-      'bir_certificate': 'BIR Certificate of Registration (Form 2303)',
-      'philJobnet_proof': 'PhilJobNet Registration Proof',
-      'dti_certificate': 'DTI Certificate of Registration',
-      'sec_certificate': 'SEC Certificate of Registration',
-      'prpa_license': 'DOLE PRPA License',
-      'dme_poea_license': 'DMW / POEA License',
-      'affidavit_of_undertaking': 'Affidavit of Undertaking',
-      'no_pending_case_certificate': 'Certificate of No Pending Case (DOLE)',
-    }
-    return labels[type] || type
-  }
-
-  const label = getDocumentLabel(documentType)
-  const displayFileName = fileName || fileMeta?.original_filename || (isUploaded ? 'Uploaded Document' : null)
+  const label = documentLabel(documentType)
+  const displayFileName = fileMeta?.original_filename || (isUploaded ? 'Uploaded Document' : null)
+  const replacing = isUploaded && loading && pendingFileName
 
   return (
-    <div className={`border-2 rounded-xl overflow-hidden transition-all h-full flex flex-col bg-white shadow-xs ${
+    <div data-testid={`document-card-${documentType}`} className={`border-2 rounded-xl overflow-hidden transition-all h-full flex flex-col bg-white shadow-xs ${
       isUploaded
         ? 'border-emerald-300 ring-1 ring-emerald-200'
         : 'border-dashed border-slate-300 hover:border-brand-navy'
@@ -196,7 +177,24 @@ export default function DocumentUploadZone({
               </p>
             )}
 
-            {/* View, Undo & Change File Actions */}
+            {replacing ? (
+              <div className="mt-3.5 w-full max-w-[260px] text-left" aria-live="polite">
+                <p className="truncate text-xs font-semibold text-brand-navy" title={pendingFileName}>
+                  Uploading {pendingFileName}…{progress != null ? ` ${progress}%` : ''}
+                </p>
+                <div
+                  role="progressbar"
+                  aria-label={`Uploading ${label}`}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={progress ?? 0}
+                  className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200"
+                >
+                  <div className="h-full rounded-full bg-brand-navy transition-all" style={{ width: `${progress ?? 0}%` }} />
+                </div>
+              </div>
+            ) : (
+            /* View, Undo & Change File Actions */
             <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2">
               <button
                 type="button"
@@ -237,6 +235,7 @@ export default function DocumentUploadZone({
                 Change File
               </button>
             </div>
+            )}
           </div>
         ) : (
           <div className="flex h-full flex-col justify-center">

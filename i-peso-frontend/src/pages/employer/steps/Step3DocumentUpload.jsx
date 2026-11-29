@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import * as employerService from '@/services/employerService'
 import DocumentUploadZone from '../components/DocumentUploadZone'
+import { documentLabel } from '../components/documentLabels'
 import RequiredDocumentsCheckbox from '../components/RequiredDocumentsCheckbox'
 
 const COMPANY_TYPES = [
@@ -44,6 +45,8 @@ export default function Step3DocumentUpload({ companyType, onCompanyTypeSet, onC
   const [uploadedDocuments, setUploadedDocuments] = useState([])
   const [documentsMeta, setDocumentsMeta] = useState({})
   const [uploading, setUploading] = useState({})
+  // { [documentType]: { name, progress } } while a file is on its way up.
+  const [pending, setPending] = useState({})
   const [error, setError] = useState(null)
   const [initialLoading, setInitialLoading] = useState(Boolean(companyType))
 
@@ -106,8 +109,12 @@ export default function Step3DocumentUpload({ companyType, onCompanyTypeSet, onC
 
   const handleDocumentUpload = async (documentType, file, expirationDate = null) => {
     setUploading((prev) => ({ ...prev, [documentType]: true }))
+    setPending((prev) => ({ ...prev, [documentType]: { name: file.name, progress: 0 } }))
+    const onProgress = (percent) => setPending((prev) => (
+      prev[documentType] ? { ...prev, [documentType]: { ...prev[documentType], progress: percent } } : prev
+    ))
     try {
-      const response = await employerService.uploadDocument(documentType, file, expirationDate)
+      const response = await employerService.uploadDocument(documentType, file, expirationDate, onProgress)
       setUploadedDocuments((prev) => {
         if (!prev.includes(documentType)) {
           return [...prev, documentType]
@@ -126,16 +133,27 @@ export default function Step3DocumentUpload({ companyType, onCompanyTypeSet, onC
       setError(uploadErrorMessage(err))
     } finally {
       setUploading((prev) => ({ ...prev, [documentType]: false }))
+      setPending((prev) => {
+        const copy = { ...prev }
+        delete copy[documentType]
+        return copy
+      })
     }
   }
 
+  // The card is cleared only once the server confirms the file is gone (a 404 means
+  // it already was). Any other failure keeps the card, so it never claims a file was
+  // removed while PESO still has it.
   const handleDocumentDelete = async (documentType) => {
     setUploading((prev) => ({ ...prev, [documentType]: true }))
     try {
       try {
         await employerService.deleteDocument(documentType)
-      } catch (backendErr) {
-        console.warn('Backend delete document failed, clearing locally:', backendErr)
+      } catch (err) {
+        if (err?.response?.status !== 404) {
+          setError(`We couldn't remove ${documentLabel(documentType)}. Please try again.`)
+          return
+        }
       }
       setUploadedDocuments((prev) => prev.filter((doc) => doc !== documentType))
       setDocumentsMeta((prev) => {
@@ -144,8 +162,6 @@ export default function Step3DocumentUpload({ companyType, onCompanyTypeSet, onC
         return copy
       })
       setError(null)
-    } catch (err) {
-      setError(err.message || 'Unable to remove document.')
     } finally {
       setUploading((prev) => ({ ...prev, [documentType]: false }))
     }
@@ -233,6 +249,8 @@ export default function Step3DocumentUpload({ companyType, onCompanyTypeSet, onC
                   onUpload={(file, expirationDate) => handleDocumentUpload(docType, file, expirationDate)}
                   onUndo={() => handleDocumentDelete(docType)}
                   loading={uploading[docType] || false}
+                  progress={pending[docType]?.progress ?? null}
+                  pendingFileName={pending[docType]?.name ?? null}
                 />
               ))}
             </div>
@@ -256,6 +274,8 @@ export default function Step3DocumentUpload({ companyType, onCompanyTypeSet, onC
                     onUpload={(file, expirationDate) => handleDocumentUpload(docType, file, expirationDate)}
                     onUndo={() => handleDocumentDelete(docType)}
                     loading={uploading[docType] || false}
+                    progress={pending[docType]?.progress ?? null}
+                    pendingFileName={pending[docType]?.name ?? null}
                     optional
                   />
                 ))}
