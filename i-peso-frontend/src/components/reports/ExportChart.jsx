@@ -1,5 +1,9 @@
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, XAxis, YAxis } from 'recharts'
 import { CHART_AXIS_TEXT, CHART_COLORS, CHART_GRID } from '@/design-system/chartColors'
+import WrappedTick from '@/components/charts/WrappedTick'
+
+// Full category names, wrapped onto more lines — never cut short with "…".
+const BAR_LABEL_CHARS = 30
 
 /**
  * A chart drawn at a fixed print size for downloads: no ResponsiveContainer, no
@@ -29,10 +33,14 @@ export default function ExportChart({ spec, width = 920, height = 360 }) {
   }
 
   if (spec.kind === 'columns') {
+    const rows = spec.rows.slice(0, spec.chartLimit ?? spec.rows.length)
+    // Each column's label wraps to the column's width; the axis grows to fit the tallest.
+    const columnChars = Math.max(8, Math.floor((width - 80) / Math.max(rows.length, 1) / 7.5))
+    const labelLines = Math.max(1, ...rows.map((row) => WrappedTick.lineCount(formatX(row.x), columnChars)))
     return (
-      <BarChart width={width} height={height} data={spec.rows.slice(0, spec.chartLimit ?? spec.rows.length)} margin={{ top: 12, right: 24, left: 4, bottom: 8 }}>
+      <BarChart width={width} height={height + (labelLines - 1) * 16} data={rows} margin={{ top: 12, right: 24, left: 4, bottom: 8 }}>
         <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID} vertical={false} />
-        <XAxis dataKey="x" tickFormatter={(value) => truncate(formatX(value), 18)} tick={tick} interval={0} />
+        <XAxis dataKey="x" interval={0} height={labelLines * 16 + 14} tick={<WrappedTick axis="x" maxChars={columnChars} fontSize={13} fill={CHART_AXIS_TEXT} formatter={formatX} />} />
         <YAxis allowDecimals={false} tick={tick} width={48} />
         <Legend verticalAlign="bottom" height={32} wrapperStyle={{ fontSize: 13 }} />
         {spec.series.map((series, index) => (
@@ -55,26 +63,22 @@ export default function ExportChart({ spec, width = 920, height = 360 }) {
         >
           {items.map((item, index) => <Cell key={item.label} fill={CHART_COLORS[index % CHART_COLORS.length]} />)}
         </Pie>
-        <Legend layout="vertical" align="right" verticalAlign="middle" wrapperStyle={{ fontSize: 13, maxWidth: width * 0.4 }} formatter={(value) => truncate(value, 34)} />
+        <Legend layout="vertical" align="right" verticalAlign="middle" wrapperStyle={{ fontSize: 13, maxWidth: width * 0.4, lineHeight: 1.35 }} />
       </PieChart>
     )
   }
 
-  // 'bar': horizontal bars for rankings and long category lists.
+  // 'bar': horizontal bars for rankings and long category lists. Rows grow with wrapped names.
+  const barRows = items.reduce((sum, item) => sum + Math.max(34, WrappedTick.lineCount(item.label, BAR_LABEL_CHARS) * 16 + 12), 40)
   return (
-    <BarChart width={width} height={Math.max(height, items.length * 34 + 40)} data={items} layout="vertical" margin={{ top: 8, right: 32, left: 8, bottom: 8 }}>
+    <BarChart width={width} height={Math.max(height, barRows)} data={items} layout="vertical" margin={{ top: 8, right: 32, left: 8, bottom: 8 }}>
       <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID} horizontal={false} />
       <XAxis type="number" allowDecimals={false} tick={tick} />
-      <YAxis dataKey="label" type="category" width={230} tick={{ fontSize: 13, fill: '#334155' }} tickFormatter={(value) => truncate(value, 32)} />
+      <YAxis dataKey="label" type="category" width={240} interval={0} tick={<WrappedTick maxChars={BAR_LABEL_CHARS} fontSize={13} fill="#334155" />} />
       <Bar dataKey="value" name={spec.valueLabel ?? 'Count'} fill={spec.color ?? CHART_COLORS[0]} radius={[0, 5, 5, 0]} maxBarSize={26} isAnimationActive={false}
         label={{ position: 'right', fontSize: 12, fill: '#0f172a', formatter: (value) => Number(value).toLocaleString('en-PH') }} />
     </BarChart>
   )
-}
-
-function truncate(value, limit) {
-  const text = String(value ?? 'Not specified')
-  return text.length > limit ? `${text.slice(0, limit - 1)}…` : text
 }
 
 /** The chart alone, white background, for placing inside a PDF page. */

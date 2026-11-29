@@ -166,6 +166,15 @@ describe('chart report export', () => {
     for (const word of ['Technical-Vocational', 'Shielded', 'accredited)']) expect(drawn).toContain(word)
   })
 
+  it('lists long chart titles in full on the contents page', async () => {
+    const title = 'Job Seekers by Educational Attainment, Sex and Employment Status across Every Barangay of Urdaneta City'
+    await downloadAllCharts({ context, format: 'pdf', specs: [{ ...skills, title }] })
+
+    const cover = pdfs[0].pages[0].join(' ')
+    expect(cover).not.toContain('…')
+    expect(cover).toContain('Urdaneta City')
+  })
+
   it('saves the numbers alone as CSV', async () => {
     await downloadChart(skills, context, 'csv')
     expect(clicked).toEqual(['common-job-seeker-skills-2026-11-23.csv'])

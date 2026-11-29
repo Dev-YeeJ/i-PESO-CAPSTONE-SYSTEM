@@ -323,9 +323,12 @@ class PdfReport {
         continue
       }
       pdf.setFont('helvetica', 'normal').setFontSize(9.5).setTextColor(entry.page ? 15 : 148, entry.page ? 23 : 163, entry.page ? 42 : 184)
-      pdf.text(fit(pdf, entry.title, contentWidth - 120), margin + 10, y)
       pdf.text(entry.page ? `page ${entry.page}` : 'no data for these filters', width - margin, y, { align: 'right' })
-      y += 13
+      // Long titles wrap onto the next line rather than being cut short.
+      for (const line of pdf.splitTextToSize(entry.title, contentWidth - 120)) {
+        pdf.text(line, margin + 10, y)
+        y += 13
+      }
     }
   }
 
@@ -409,14 +412,6 @@ function columnWidths(columns, total) {
   const flexible = columns.filter((_, index) => fixed[index] === 0).length || 1
   const remaining = total - fixed.reduce((sum, width) => sum + width, 0)
   return fixed.map((width) => width || remaining / flexible)
-}
-
-/** Shortens text with "…" until it fits `room` points at the current font. */
-function fit(pdf, text, room) {
-  if (pdf.getTextWidth(text) <= room) return text
-  let cut = text
-  while (cut.length > 1 && pdf.getTextWidth(`${cut}…`) > room) cut = cut.slice(0, -1)
-  return `${cut}…`
 }
 
 const formatStamp = (date) => date.toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' })
