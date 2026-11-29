@@ -7,6 +7,7 @@ import PageHeader from '@/pages/admin/_components/PageHeader'
 import DataTable from '@/pages/admin/_components/DataTable'
 import { adminService } from '@/services/adminService'
 import toast from '@/lib/toast'
+import PreviewReportButton from '@/components/reports/PreviewReportButton'
 import { useNavigate } from 'react-router-dom'
 
 const SIGNATORY_ROLES = [
@@ -228,6 +229,7 @@ export default function DOLEReportingPage() {
             {exportingId === row.report_id ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}
             View PDF
           </button>
+          <PreviewReportButton size="sm" variant="ghost" title="SPRS report" filename={`sprs-${row.report_id}.pdf`} load={() => adminService.exportSprsPdf(row.report_id)} />
           <button
             onClick={() => openReport(row)}
             className="inline-flex items-center gap-1 text-brand-600 hover:text-brand-900 text-sm font-bold"
@@ -416,6 +418,7 @@ export default function DOLEReportingPage() {
                 <Button variant="secondary" onClick={handleSaveSprs} disabled={isSaving} className="gap-2">
                   {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save Changes
                 </Button>
+                <PreviewReportButton title="SPRS report" filename={`sprs-${generatedReportId}.pdf`} load={() => adminService.exportSprsPdf(generatedReportId)} />
                 <Button onClick={() => handleExportPdf(generatedReportId)} disabled={exportingId === generatedReportId} className="gap-2">
                   {exportingId === generatedReportId ? <Loader2 className="h-4 w-4 animate-spin" /> : <Printer className="h-4 w-4" />} Download PDF
                 </Button>

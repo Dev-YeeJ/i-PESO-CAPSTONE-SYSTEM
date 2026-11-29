@@ -8,6 +8,7 @@ import { ConfirmModal, PageHeader } from '@/pages/admin/_components'
 import DataTable from '@/pages/admin/_components/DataTable'
 import toast from '@/lib/toast'
 import { formatLongDate } from '@/utils/formatLongDate'
+import PreviewReportButton from '@/components/reports/PreviewReportButton'
 import {
   listAdminPlacementReports,
   getAdminPlacementReport,
@@ -180,9 +181,11 @@ export default function AdminPlacementReportPage() {
           </div>
 
           <div className="mt-5 flex flex-wrap gap-2">
+            <PreviewReportButton label="Preview CSV" title="Placement report (CSV)" filename={`placement-report-${d.id}.csv`} load={() => exportPlacementReport(d.id)} />
             <Button variant="outline" icon={Download} loading={exportingId === `${d.id}-csv`} onClick={() => handleExport(d.id)}>
               {exportingId === `${d.id}-csv` ? 'Exporting…' : 'Export CSV'}
             </Button>
+            <PreviewReportButton label="Preview PDF" title="Placement report (PDF)" filename={`placement-report-${d.id}.pdf`} load={() => exportPlacementReportPdf(d.id)} />
             <Button variant="outline" icon={Download} loading={exportingId === `${d.id}-pdf`} onClick={() => handleExportPdf(d.id)}>
               {exportingId === `${d.id}-pdf` ? 'Exporting…' : 'Export PDF'}
             </Button>

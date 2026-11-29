@@ -1,11 +1,12 @@
 import { createElement, useEffect, useState } from 'react'
-import { ArrowLeft, CalendarRange, CircleAlert, Download, FileChartColumn, FileDown, Loader2 } from 'lucide-react'
+import { ArrowLeft, CalendarRange, CircleAlert, Download, Eye, FileChartColumn, FileDown, Loader2 } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import toast from '@/lib/toast'
 import { Button, Card } from '@/components/ui'
 import PageHeader from '@/pages/admin/_components/PageHeader'
 import { adminService } from '@/services/adminService'
 import { downloadReportBlob } from '@/services/hiringActivityReportService'
+import { useReportPreview } from '@/hooks/useReportPreview'
 
 export default function AnalyticsDetailPage() {
   const { id } = useParams()
@@ -14,6 +15,8 @@ export default function AnalyticsDetailPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [exporting, setExporting] = useState('')
+  const { openPreview, previewDialog } = useReportPreview()
+  const preview = (format) => openPreview({ title: `Analytics report (${format.toUpperCase()})`, filename: `analytics-report-${id}.${format}`, load: () => adminService.exportReport(id, format) })
   const backToReports = () => navigate('/admin/labor-analytics?view=reports')
 
   useEffect(() => {
@@ -45,12 +48,15 @@ export default function AnalyticsDetailPage() {
 
   return (
     <div className="portal-page min-w-0">
+      {previewDialog}
       <PageHeader
         title={report.title || 'Analytics Report'}
         subtitle={`${pretty(report.report_category)}, Generated ${formatDateTime(report.created_at)}`}
         eyebrow="System & Reports"
         actions={[
           { label: 'Back to Reports', icon: ArrowLeft, variant: 'outline', onClick: backToReports },
+          { label: 'Preview CSV', icon: Eye, variant: 'outline', onClick: () => preview('csv') },
+          { label: 'Preview PDF', icon: Eye, variant: 'outline', onClick: () => preview('pdf') },
           { label: exporting === 'csv' ? 'Exporting…' : 'Export CSV', icon: exporting === 'csv' ? Loader2 : FileDown, variant: 'outline', onClick: () => (exporting ? null : handleExport('csv')) },
           { label: exporting === 'pdf' ? 'Generating…' : 'Export PDF', icon: exporting === 'pdf' ? Loader2 : Download, onClick: () => (exporting ? null : handleExport('pdf')) },
         ]}

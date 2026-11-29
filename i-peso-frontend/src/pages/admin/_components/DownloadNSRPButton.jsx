@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import apiClient from '@/services/api'
+import PreviewReportButton from '@/components/reports/PreviewReportButton'
 
 // NSRP_Jobseeker_LastName_FirstName.pdf — the same name the server sends (NsrpFormData::filename).
 const filePart = (value) => String(value ?? '')
@@ -20,24 +21,23 @@ export default function DownloadNSRPButton({ seekerId, seekerName = 'Job Seeker'
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState(null)
 
+  const filename = fallbackFilename(seekerId, lastName, firstName, seekerName)
+
+  // The generated NSRP PDF, shared by Download and Preview.
+  const loadNsrpPdf = async () => {
+    const response = await apiClient.get(
+      `/admin/job-seekers/${seekerId}/export-nsrp-pdf`,
+      { responseType: 'blob', headers: { Accept: 'application/pdf' } },
+    )
+    return { response, blob: new Blob([response.data], { type: 'application/pdf' }) }
+  }
+
   const handleDownloadPDF = async () => {
     setIsLoading(true)
     setError(null)
 
     try {
-      // Call API endpoint to generate PDF
-      const response = await apiClient.get(
-        `/admin/job-seekers/${seekerId}/export-nsrp-pdf`,
-        {
-          responseType: 'blob', // Important: expect binary data
-          headers: {
-            Accept: 'application/pdf',
-          },
-        }
-      )
-
-      // Create a Blob from the response
-      const blob = new Blob([response.data], { type: 'application/pdf' })
+      const { response, blob } = await loadNsrpPdf()
 
       // Create a temporary URL for the blob
       const url = window.URL.createObjectURL(blob)
@@ -45,8 +45,7 @@ export default function DownloadNSRPButton({ seekerId, seekerName = 'Job Seeker'
       // Create a link element and trigger download
       const link = document.createElement('a')
       link.href = url
-      link.download = filenameFromHeader(response.headers?.['content-disposition'])
-        ?? fallbackFilename(seekerId, lastName, firstName, seekerName)
+      link.download = filenameFromHeader(response.headers?.['content-disposition']) ?? filename
 
       // Append to DOM, click, and remove
       document.body.appendChild(link)
@@ -88,6 +87,7 @@ export default function DownloadNSRPButton({ seekerId, seekerName = 'Job Seeker'
         </svg>
         {isLoading ? 'Generating PDF...' : 'Download NSRP PDF'}
       </button>
+      <PreviewReportButton title="NSRP form" filename={filename} load={async () => (await loadNsrpPdf()).blob} />
 
       {error && (
         <div className="p-3 bg-red-50 border border-red-200 text-red-800 rounded-lg text-sm">
