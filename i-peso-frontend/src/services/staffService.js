@@ -67,4 +67,25 @@ export const staffService = {
     const { data } = await api.delete(`/admin/roles/${id}`)
     return data
   },
+
+  // ── POSITIONS ─────────────────────────────────────────────────
+  getPositions: async () => {
+    const { data } = await api.get('/admin/positions')
+    return data
+  },
+
+  createPosition: async (payload) => {
+    const { data } = await api.post('/admin/positions', payload)
+    return data
+  },
+
+  updatePosition: async (value, payload) => {
+    const { data } = await api.put(`/admin/positions/${value}`, payload)
+    return data
+  },
+
+  deletePosition: async (value) => {
+    const { data } = await api.delete(`/admin/positions/${value}`)
+    return data
+  },
 }

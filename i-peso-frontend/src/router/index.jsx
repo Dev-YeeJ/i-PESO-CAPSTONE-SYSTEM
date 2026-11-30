@@ -103,6 +103,7 @@ const AdminSMSTemplates = lazy(() => import('@/pages/admin/5-system-reports/sms-
 // Admin Pages - CATEGORY 6: CONFIGURATION
 const AdminStaffList = lazy(() => import('@/pages/admin/6-configuration/staff/StaffListPage'))
 const AdminRolePermissions = lazy(() => import('@/pages/admin/6-configuration/staff/RolePermissionsPage'))
+const AdminPositions = lazy(() => import('@/pages/admin/6-configuration/staff/PositionsPage'))
 const AdminContentModules = lazy(() => import('@/pages/admin/6-configuration/content/ContentModulesPage'))
 const AdminSystemSettings = lazy(() => import('@/pages/admin/6-configuration/settings/SystemSettingsPage'))
 
@@ -250,6 +251,7 @@ export const router = createBrowserRouter([
                       
                       // CATEGORY 6: CONFIGURATION
                       { path: 'staff', element: S(AdminStaffList) },
+                      { path: 'positions', element: S(AdminPositions) },
                       { path: 'role-permissions', element: S(AdminRolePermissions) },
                       // OJT hours tracking was removed (2026-11-22); old links land somewhere sensible.
                       { path: 'ojt-interns', element: <Navigate to="/admin/staff" replace /> },

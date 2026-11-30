@@ -43,6 +43,7 @@ const PATH_MODULES = [
   ['/admin/location-data-quality', 'system_reports'],
   ['/admin/activity-logs', 'activity_logs'],
   ['/admin/staff', 'configuration'],
+  ['/admin/positions', 'configuration'],
   ['/admin/role-permissions', 'configuration'],
   ['/admin/ojt-interns', 'configuration'],
   ['/admin/site-content', 'configuration'],
