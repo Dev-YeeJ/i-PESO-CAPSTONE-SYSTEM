@@ -180,7 +180,7 @@ function PositionFormDialog({ position, positions, roles, onClose, onSaved }) {
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>{isNew ? 'Add position' : `Edit ${position.label}`}</DialogTitle>
-          <DialogDescription>New staff given this position start with its default access role. You can change what each role can open under Roles and permissions.</DialogDescription>
+          <DialogDescription>New staff given this position start with its default access role. You can change what each role can open under Duties and responsibilities.</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={submit} className="space-y-4" noValidate>

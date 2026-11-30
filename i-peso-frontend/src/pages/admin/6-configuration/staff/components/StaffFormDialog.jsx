@@ -117,7 +117,7 @@ export default function StaffFormDialog({ open, onOpenChange, staff, positions, 
             <Field
               label="Position"
               required
-              hint={isEdit && isSelf ? "You can't change your own position." : 'Decides what they can open. Set what each position can open on the Roles & Permissions page.'}
+              hint={isEdit && isSelf ? "You can't change your own position." : 'Decides what they can open. Set what each position can open on the Duties and Responsibilities page.'}
               error={errors.position}
             >
               <select value={form.position} onChange={set('position')} disabled={isEdit && isSelf} className={inputClass(errors.position)}>

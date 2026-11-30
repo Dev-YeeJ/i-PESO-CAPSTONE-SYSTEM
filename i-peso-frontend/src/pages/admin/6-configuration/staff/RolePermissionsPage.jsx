@@ -39,14 +39,14 @@ export default function RolePermissionsPage() {
   return (
     <div className="portal-page">
       <PageHeader
-        title="Roles & Permissions"
+        title="Duties and Responsibilities"
         subtitle="Choose what each position can open. View only lets staff look and download; Full access also lets them add, change and delete."
         eyebrow="Configuration"
       />
 
       {!canEdit && (
         <p className="mt-4 rounded-lg border border-[#c4d9f7] bg-[#e8f0fc] px-4 py-3 text-sm text-brand-navy">
-          You can view roles here. Only the system administrator can change them.
+          You can view duties and responsibilities here. Only the system administrator can change them.
         </p>
       )}
 
