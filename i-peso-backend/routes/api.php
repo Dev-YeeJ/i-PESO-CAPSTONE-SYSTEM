@@ -517,6 +517,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/staff', [AdminStaffController::class, 'index']);
             Route::get('/staff/org-chart', [AdminStaffController::class, 'orgChart']);
             Route::get('/roles', [AdminRoleController::class, 'index']);
+            Route::get('/positions', [\App\Http\Controllers\Api\Admin\AdminPositionController::class, 'index']);
         });
 
         // System Settings: Configuration access can look; only the system administrator changes.
@@ -548,6 +549,11 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/roles', [AdminRoleController::class, 'store']);
             Route::put('/roles/{role}', [AdminRoleController::class, 'update']);
             Route::delete('/roles/{role}', [AdminRoleController::class, 'destroy']);
+
+            // Position Management (the office's staff positions).
+            Route::post('/positions', [\App\Http\Controllers\Api\Admin\AdminPositionController::class, 'store']);
+            Route::put('/positions/{position}', [\App\Http\Controllers\Api\Admin\AdminPositionController::class, 'update']);
+            Route::delete('/positions/{position}', [\App\Http\Controllers\Api\Admin\AdminPositionController::class, 'destroy']);
 
         });
     });
