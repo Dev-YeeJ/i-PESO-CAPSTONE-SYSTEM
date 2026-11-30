@@ -50,7 +50,7 @@ class SystemSettingsTest extends TestCase
             ->assertOk()
             ->assertJsonPath('changed', ['sms.enabled', 'placement.deadline_day']);
 
-        $this->assertDatabaseHas('activity_logs', ['action' => 'system_setting_changed', 'description' => 'Changed “Placement report due day” from 10 to 15.']);
+        $this->assertDatabaseHas('activity_logs', ['action' => 'system_setting_changed', 'description' => 'Changed “Monthly placement report deadline” from 10 to 15.']);
         $this->assertDatabaseHas('activity_logs', ['action' => 'system_setting_changed', 'description' => 'Changed “Send SMS” from on to off.']);
         $this->getJson('/api/admin/system-settings')->assertJsonFragment(['key' => 'placement.deadline_day', 'value' => 15, 'changed' => true, 'updated_by' => 'PESO Manager']);
     }
@@ -127,7 +127,7 @@ class SystemSettingsTest extends TestCase
             ->assertOk()->assertJsonPath('value', 10);
         $this->assertSame(10, config('placement_reports.deadline_day'), 'The reminder jobs read the default again right away.');
         $this->assertDatabaseMissing('system_settings', ['key' => 'placement.deadline_day']);
-        $this->assertDatabaseHas('activity_logs', ['action' => 'system_setting_changed', 'description' => 'Reset “Placement report due day” to its default (10, was 20).']);
+        $this->assertDatabaseHas('activity_logs', ['action' => 'system_setting_changed', 'description' => 'Reset “Monthly placement report deadline” to its default (10, was 20).']);
         $this->getJson('/api/admin/system-settings')->assertJsonFragment(['key' => 'placement.deadline_day', 'value' => 10, 'changed' => false]);
 
         // Already at its default: nothing to do. Unknown keys are refused.

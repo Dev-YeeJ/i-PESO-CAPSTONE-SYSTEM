@@ -84,6 +84,14 @@ describe('System Settings', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
+  it('explains what the employer rules are for, with reminder limits in words', async () => {
+    renderWithProviders(<SystemSettingsPage />, { route: '/admin/settings?section=employer_rules' })
+
+    expect(await screen.findByText(/Deadlines employers must meet, and the reminders i-PESO sends them automatically/)).toBeInTheDocument()
+    expect(screen.getByText('Up to 5 reminders, from 28 days before to 30 days after (overdue).')).toBeInTheDocument()
+    expect(screen.queryByText(/from -30 to 28/)).not.toBeInTheDocument()
+  })
+
   it('reads reminder days out in words and keeps them in order', async () => {
     adminSystemSettingsService.save.mockResolvedValue({ message: 'Settings saved.', changed: [] })
     renderWithProviders(<SystemSettingsPage />, { route: '/admin/settings?section=employer_rules' })

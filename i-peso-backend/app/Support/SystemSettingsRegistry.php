@@ -95,18 +95,18 @@ final class SystemSettingsRegistry
             // ── Employer rules ──
             'placement.deadline_day' => [
                 'group' => 'employer_rules', 'type' => 'int', 'min' => 1, 'max' => 28, 'default' => 10, 'config' => 'placement_reports.deadline_day',
-                'label' => 'Placement report due day',
-                'help' => 'Day of the following month when the monthly placement report is due (1–28).',
+                'label' => 'Monthly placement report deadline',
+                'help' => 'Employers submit each month’s placement report by this day of the next month. For example, 10 means the March report is due on April 10. Use a day from 1 to 28 so it exists in every month.',
             ],
             'placement.reminder_offsets' => [
                 'group' => 'employer_rules', 'type' => 'int_list', 'min' => -30, 'max' => 28, 'max_items' => 5, 'default' => [3, 0, -7], 'config' => 'placement_reports.reminder_offsets',
-                'label' => 'Placement report reminders',
-                'help' => 'Days before the due day to remind employers who haven’t filed. 0 = on the due day; a negative number = days after (overdue).',
+                'label' => 'Placement report reminder schedule',
+                'help' => 'When i-PESO reminds employers who haven’t submitted their placement report yet. Add each reminder as a number of days: 3 = three days before the deadline, 0 = on the deadline, -7 = seven days after it (overdue). Employers who already submitted are not reminded.',
             ],
             'permits.reminder_days' => [
                 'group' => 'employer_rules', 'type' => 'int_list', 'min' => 0, 'max' => 90, 'max_items' => 6, 'default' => [30, 14, 7, 1, 0], 'config' => 'permits.reminder_days',
-                'label' => 'Mayor’s Permit expiry reminders',
-                'help' => 'Days before a permit expires to remind the employer. 0 = on the expiry day.',
+                'label' => 'Mayor’s Permit renewal reminders',
+                'help' => 'When i-PESO reminds an employer that their Mayor’s Permit is about to expire, so they renew it in time. Add each reminder as days before the expiry date: 30 = thirty days before, 0 = on the expiry date.',
             ],
         ];
     }

@@ -24,6 +24,11 @@ const SECTIONS = [
 ]
 const SETTING_SECTIONS = SECTIONS.filter((section) => section.value !== 'status')
 
+// What a section is for, shown under its title.
+const GROUP_INTROS = {
+  employer_rules: 'Deadlines employers must meet, and the reminders i-PESO sends them automatically. Changes apply from the next reminder run; no one needs to send these by hand.',
+}
+
 /** A setting's default, in words, for the "Reset to default" link. */
 const describeDefault = (setting) => {
   const value = setting.default
@@ -422,6 +427,7 @@ function SettingsGroup({ group, title, settings, canEdit, smsUsage }) {
   return (
     <Card>
       <h2 className="text-lg font-bold text-slate-950">{title}</h2>
+      {GROUP_INTROS[group] && <p className="mt-1 text-sm text-slate-600">{GROUP_INTROS[group]}</p>}
       {canEdit && <p className="mt-1 text-xs text-slate-500">Switches apply as soon as you flip them.</p>}
       <div className="mt-2 divide-y divide-slate-100">
         {group === 'sms' ? (
@@ -584,7 +590,7 @@ function DayListEditor({ id, setting, value, onChange, disabled }) {
           {draft !== '' && valid && <span className="text-xs text-slate-500">= {describeOffset(setting.key, number)}</span>}
         </div>
       )}
-      <p className="mt-1 text-[11px] text-slate-400">Up to {setting.max_items} reminders, from {setting.min} to {setting.max}.</p>
+      <p className="mt-1 text-[11px] text-slate-400">Up to {setting.max_items} reminders, from {describeOffset(setting.key, setting.max)} to {describeOffset(setting.key, setting.min)}.</p>
     </div>
   )
 }
