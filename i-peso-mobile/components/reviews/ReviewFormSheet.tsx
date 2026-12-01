@@ -151,7 +151,7 @@ export function ReviewFormSheet({ target, existing, onClose, onSaved }: ReviewFo
           <MaterialIcons name="verified-user" size={16} color={colors.info} style={styles.noteIcon} />
           <Text style={styles.anonText}>
             Your name is never shown. Others see you as a{' '}
-            <Text style={styles.strong}>{employment ? 'Verified employee' : 'Verified applicant'}</Text>.
+            <Text style={styles.strong}>Verified applicant</Text>.
             {!employment ? ' Rate how the hiring was handled, not whether you got the job.' : ''}
           </Text>
         </View>

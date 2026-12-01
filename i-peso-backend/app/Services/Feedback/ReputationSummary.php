@@ -128,7 +128,9 @@ class ReputationSummary
         return [
             'id' => $review->id,
             'type' => $review->type,
-            'reviewer' => $review->type === FeedbackAspects::EMPLOYMENT ? 'Verified employee' : 'Verified applicant',
+            // One label for every reviewer: whether they were hired or not is never shown, so the
+            // company's reviews read as one section rather than "employees" vs "applicants".
+            'reviewer' => 'Verified applicant',
             'month' => $review->created_at?->format('F Y'),
             'limited' => $review->limited,
             'ratings' => collect($review->aspects())->map(fn ($label, $key) => ['key' => $key, 'label' => $label, 'value' => $review->ratings[$key] ?? null])->values(),

@@ -85,7 +85,7 @@ export default function ReviewFormDialog({ target, existing, onClose, onSaved })
         <p className="flex gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
-            Your name is never shown. Others see you as a <strong>{employment ? 'Verified employee' : 'Verified applicant'}</strong>.
+            Your name is never shown. Others see you as a <strong>Verified applicant</strong>.
             {!employment && ' Rate how the hiring was handled, not whether you got the job.'}
           </span>
         </p>

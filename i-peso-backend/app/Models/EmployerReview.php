@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * A job seeker's review of an employer, tied to a verified interaction.
- * The public sees it as "Verified applicant" / "Verified employee" only.
+ * The public sees every reviewer as "Verified applicant" only, hired or not.
  */
 class EmployerReview extends Model
 {

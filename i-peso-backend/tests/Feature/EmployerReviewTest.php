@@ -90,7 +90,7 @@ class EmployerReviewTest extends TestCase
 
         // Its author can still edit it with its own aspects, and it stays a working-here review.
         $this->putJson("/api/seeker/reviews/{$id}", ['recommend' => true, 'ratings' => ['overall' => 5] + $working])
-            ->assertOk()->assertJsonPath('review.type', 'employment')->assertJsonPath('review.reviewer', 'Verified employee');
+            ->assertOk()->assertJsonPath('review.type', 'employment')->assertJsonPath('review.reviewer', 'Verified applicant');
         // It can be switched to a hiring-process review (the only kind written now).
         $this->putJson("/api/seeker/reviews/{$id}", ['type' => 'recruitment', 'recommend' => true, 'ratings' => $this->recruitmentRatings()])
             ->assertOk()->assertJsonPath('review.type', 'recruitment');
@@ -288,6 +288,8 @@ class EmployerReviewTest extends TestCase
             ->assertJsonPath('summary.overall.aspects.communication.ratings', 2)
             ->assertJsonPath('summary.overall.aspects.work_environment.ratings', 1)
             ->assertJsonCount(3, 'reviews.data');
+        // Hired or not, every reviewer reads the same: one section, no "employees" vs "applicants".
+        $this->assertSame(['Verified applicant'], collect($response->json('reviews.data'))->pluck('reviewer')->unique()->values()->all());
         // Older app builds read summary.recruitment and pass ?type=recruitment: they get the unified list.
         $this->assertSame($response->json('summary.overall'), $response->json('summary.recruitment'));
         $this->getJson("/api/seeker/employers/{$this->employerId}/reviews?type=recruitment")->assertJsonCount(3, 'reviews.data');

@@ -785,7 +785,8 @@ export interface ReviewAspectRating {
 export interface PublicReview {
   id: number
   type: ReviewType
-  reviewer: 'Verified employee' | 'Verified applicant'
+  /** Every reviewer, hired or not (older app builds may still receive "Verified employee"). */
+  reviewer: string
   month: string | null
   limited: boolean
   ratings: ReviewAspectRating[]
