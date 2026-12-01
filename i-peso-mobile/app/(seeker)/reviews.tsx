@@ -7,7 +7,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons'
 import type { EmployerFeedbackItem, OwnReview, ReviewStatus } from '@/services/seekerService'
 import { seekerService } from '@/services/seekerService'
 import { apiErrorMessage } from '@/utils/apiError'
-import { groupActionsByCompany, MY_REVIEWS_KEY, openActions, resolveReviewKey, REVIEW_GUIDELINES_URL, type ReviewAction } from '@/utils/reviews'
+import { groupActionsByCompany, joinLabels, MY_REVIEWS_KEY, newlyUnlockedByApplication, openActions, resolveReviewKey, REVIEW_GUIDELINES_URL, type ReviewAction } from '@/utils/reviews'
 import { companyLogoUrl } from '@/utils/companyLogoUrl'
 import { CompanyLogo } from '@/components/seeker/CompanyLogo'
 import { useToast } from '@/stores/toastStore'
@@ -82,6 +82,7 @@ export default function MyReviewsScreen() {
   })
   const actions = useMemo(() => openActions(data?.opportunities), [data])
   const reviews = useMemo(() => data?.reviews ?? [], [data])
+  const unlocked = useMemo(() => newlyUnlockedByApplication(data?.opportunities), [data])
 
   // Open that form (or their existing review) straight away, like the website does.
   const requested = useMemo(() => (data ? resolveReviewKey(wanted, actions, reviews) : {}), [wanted, data, actions, reviews])
@@ -150,6 +151,7 @@ export default function MyReviewsScreen() {
               <OwnReviewCard
                 key={review.id}
                 review={review}
+                unlocked={review.application_id ? unlocked[review.application_id] : undefined}
                 removing={remove.isPending && remove.variables === review.id}
                 onEdit={() => setEditing(review)}
                 onRemove={() => confirmRemove(review)}
@@ -168,7 +170,14 @@ export default function MyReviewsScreen() {
   )
 }
 
-function OwnReviewCard({ review, removing, onEdit, onRemove }: { review: OwnReview; removing: boolean; onEdit: () => void; onRemove: () => void }) {
+function OwnReviewCard({ review, unlocked, removing, onEdit, onRemove }: {
+  review: OwnReview
+  /** Aspects that opened since they wrote it. */
+  unlocked?: string[]
+  removing: boolean
+  onEdit: () => void
+  onRemove: () => void
+}) {
   const status = STATUS[review.status] ?? STATUS.published
   const average = review.average ?? 0
 
@@ -193,6 +202,12 @@ function OwnReviewCard({ review, removing, onEdit, onRemove }: { review: OwnRevi
         <Text style={styles.bodyText}>{review.recommend ? 'Would recommend' : "Wouldn't recommend"}</Text>
       </View>
       {review.comment ? <Text style={[styles.bodyText, styles.comment]}>{review.comment}</Text> : null}
+
+      {unlocked?.length ? (
+        <AlertBox variant="info" icon={false} style={styles.note}>
+          Your application moved forward: you can now rate {joinLabels(unlocked)}. Tap Edit to update your review.
+        </AlertBox>
+      ) : null}
 
       {review.status === 'held' && review.hold_reason ? (
         <AlertBox variant="info" icon={false} style={styles.note}>
@@ -306,9 +321,14 @@ function ReadyToReview({ actions, onReview }: { actions: ReviewAction[]; onRevie
               </View>
               {company.jobs.map((job) => (
                 <View key={job.key} style={styles.jobRow}>
-                  <Text style={[styles.bodyText, styles.flexText]} numberOfLines={2}>
-                    {job.jobTitle ?? 'Job'} <Text style={styles.count}>· hiring process</Text>
-                  </Text>
+                  <View style={styles.flexText}>
+                    <Text style={styles.bodyText} numberOfLines={2}>{job.jobTitle ?? 'Job'}</Text>
+                    {job.scope?.stage_label ? (
+                      <Text style={styles.meta} numberOfLines={1}>
+                        {job.scope.stage_label} · rate {job.scope.aspects.length} of {job.scope.aspects.length + (job.scope.locked?.length ?? 0)}
+                      </Text>
+                    ) : null}
+                  </View>
                   <Button size="sm" onPress={() => onReview(job)} accessibilityLabel={`Review ${company.employerName ?? 'company'}, ${job.jobTitle ?? 'job'}`}>
                     Review
                   </Button>

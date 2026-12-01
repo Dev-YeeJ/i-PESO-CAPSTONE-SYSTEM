@@ -109,6 +109,16 @@ trait CreatesFeedbackTables
             $table->timestamps();
         });
 
+        Schema::create('interview_schedules', function (Blueprint $table) {
+            $table->id('interview_id');
+            $table->unsignedBigInteger('apply_id');
+            $table->string('mode_of_interview')->nullable();
+            $table->dateTime('schedule')->nullable();
+            $table->string('venue_or_link')->nullable();
+            $table->string('status')->default('scheduled');
+            $table->timestamps();
+        });
+
         Schema::create('placement_report_uploads', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('employer_id');

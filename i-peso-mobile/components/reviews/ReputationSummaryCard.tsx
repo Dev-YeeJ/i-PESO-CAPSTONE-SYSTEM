@@ -58,9 +58,12 @@ export function ReputationSummaryCard({ section, minReviews = 3 }: ReputationSum
             key={key}
             style={styles.aspectRow}
             accessible
-            accessibilityLabel={`${aspect.label}, ${aspect.average.toFixed(1)} out of 5`}
+            accessibilityLabel={`${aspect.label}, ${aspect.average.toFixed(1)} out of 5${aspect.ratings != null ? `, from ${aspect.ratings} ${aspect.ratings === 1 ? 'rating' : 'ratings'}` : ''}`}
           >
-            <Text style={styles.aspectLabel} numberOfLines={1}>{aspect.label}</Text>
+            <Text style={styles.aspectLabel} numberOfLines={1}>
+              {aspect.label}
+              {aspect.ratings != null ? <Text style={styles.aspectCount}> ({aspect.ratings})</Text> : null}
+            </Text>
             <View style={styles.barTrack}>
               {/* Amber marks the earned score, per the theme's accent rule. */}
               <View style={[styles.barFill, { width: `${(aspect.average / 5) * 100}%` }]} />
@@ -100,6 +103,7 @@ const styles = StyleSheet.create({
   aspects: { marginTop: spacing.lg, gap: spacing.sm },
   aspectRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   aspectLabel: { ...textStyles.small, color: colors.textPrimary, width: 128 },
+  aspectCount: { ...textStyles.small, color: colors.textSecondary },
   barTrack: { flex: 1, height: 8, borderRadius: radii.pill, backgroundColor: colors.border, overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: radii.pill, backgroundColor: colors.accent },
   aspectValue: { ...textStyles.smallBold, color: colors.textPrimary, width: 32, textAlign: 'right', fontVariant: ['tabular-nums'] },

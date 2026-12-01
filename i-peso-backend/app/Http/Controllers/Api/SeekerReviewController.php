@@ -11,6 +11,7 @@ use App\Notifications\NewEmployerReviewNotification;
 use App\Services\ActivityLogger;
 use App\Services\Feedback\FeedbackEligibility;
 use App\Services\Feedback\ReputationSummary;
+use App\Services\Feedback\ReviewScope;
 use App\Services\Feedback\ReviewService;
 use App\Services\Feedback\WorkerFeedbackVisibility;
 use App\Support\FeedbackAspects;
@@ -34,7 +35,7 @@ class SeekerReviewController extends Controller
         return response()->json([
             'opportunities' => $this->eligibility->opportunitiesFor($seeker),
             'reviews' => EmployerReview::query()
-                ->with(['employer', 'reply', 'application.jobVacancy', 'placementRecord'])
+                ->with(['employer', 'reply', 'application.jobVacancy', 'application.interviewSchedules', 'placementRecord'])
                 ->where('seeker_id', $seeker->seeker_id)
                 ->latest()
                 ->get()
@@ -43,6 +44,7 @@ class SeekerReviewController extends Controller
             'employer_feedback' => WorkerFeedbackVisibility::forWorker($seeker),
             'aspects' => [
                 'recruitment' => FeedbackAspects::RECRUITMENT_ASPECTS,
+                // Kept for older app builds; what each application can rate is in its "scope".
                 'limited_recruitment' => FeedbackAspects::LIMITED_RECRUITMENT_ASPECTS,
                 // For editing a review written about working there before reviews were unified.
                 'employment' => FeedbackAspects::EMPLOYMENT_ASPECTS,
@@ -69,7 +71,7 @@ class SeekerReviewController extends Controller
         $data['type'] = FeedbackAspects::RECRUITMENT;
 
         $review = $this->reviews->submit($seeker, $data, $request->ip());
-        $review->load(['employer', 'reply', 'application.jobVacancy', 'placementRecord']);
+        $review->load(['employer', 'reply', 'application.jobVacancy', 'application.interviewSchedules', 'placementRecord']);
 
         if ($review->status === EmployerReview::PUBLISHED) {
             $this->notifyEmployer($review);
@@ -103,7 +105,7 @@ class SeekerReviewController extends Controller
         ]);
 
         $this->reviews->update($review, $data);
-        $review->load(['employer', 'reply', 'application.jobVacancy', 'placementRecord']);
+        $review->load(['employer', 'reply', 'application.jobVacancy', 'application.interviewSchedules', 'placementRecord']);
 
         ActivityLogger::logAs($seeker, 'edited_employer_review', sprintf(
             'Edited their %s review of %s.', $review->type, $review->employer?->company_name ?? 'an employer'
@@ -190,6 +192,10 @@ class SeekerReviewController extends Controller
             'ratings_map' => $review->ratings,
             // What this review may be about when edited (hiring process and/or working there).
             'allowed_types' => $this->eligibility->allowedTypes($review->application, $review->placementRecord),
+            // What an edit can rate now: aspects open at the application's current stage, and why the rest are closed.
+            'scope' => $review->type === FeedbackAspects::RECRUITMENT && $review->application
+                ? ReviewScope::for($review->application)
+                : null,
             'created_at' => $review->created_at,
             'edited_at' => $review->edited_at,
         ];

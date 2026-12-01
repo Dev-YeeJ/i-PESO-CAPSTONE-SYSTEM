@@ -1,6 +1,6 @@
 // Shared by the review screens (job seekers' reviews of employers).
 // Mirrors i-peso-frontend/src/utils/reviews.js — keep the two in step.
-import type { OwnReview, ReviewOpportunity, ReviewSource, ReviewType } from '@/services/seekerService'
+import type { OwnReview, ReviewOpportunity, ReviewScope, ReviewSource, ReviewType } from '@/services/seekerService'
 
 export const MY_REVIEWS_KEY = ['seeker', 'reviews'] as const
 
@@ -24,6 +24,42 @@ export const EMPLOYMENT_ASPECTS: Record<string, string> = {
   overall: 'Overall experience',
 }
 
+/**
+ * What one application lets the seeker rate, from the API's "scope": each step the application
+ * reached (a reply, a shortlist, an interview) opens more. Without a scope (an older server),
+ * every hiring aspect.
+ */
+export function scopeAspects(scope: ReviewScope | null | undefined): {
+  aspects: Record<string, string>
+  locked: ReviewScope['locked']
+  stageLabel: string | null
+} {
+  if (!scope?.aspects) return { aspects: RECRUITMENT_ASPECTS, locked: [], stageLabel: null }
+  return {
+    aspects: Object.fromEntries(scope.aspects.map((aspect) => [aspect.key, aspect.label])),
+    locked: scope.locked ?? [],
+    stageLabel: scope.stage_label ?? null,
+  }
+}
+
+/** "Job posting accuracy", "Communication and Process", "A, B and C". */
+export function joinLabels(labels: string[] = []): string {
+  if (labels.length <= 1) return labels[0] ?? ''
+  return `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`
+}
+
+/** Aspects that opened after the seeker wrote their review, by application id → aspect labels. */
+export function newlyUnlockedByApplication(opportunities: ReviewOpportunity[] = []): Record<number, string[]> {
+  const result: Record<number, string[]> = {}
+  for (const item of opportunities) {
+    const keys = item.recruitment?.newly_unlocked ?? []
+    if (item.source !== 'application' || !keys.length) continue
+    const labels = Object.fromEntries((item.recruitment?.scope?.aspects ?? []).map((aspect) => [aspect.key, aspect.label]))
+    result[item.source_id] = keys.map((key) => labels[key] ?? RECRUITMENT_ASPECTS[key] ?? key)
+  }
+  return result
+}
+
 export function aspectsFor(type: ReviewType, limited?: boolean): Record<string, string> {
   if (type === 'employment') return EMPLOYMENT_ASPECTS
   if (limited) return Object.fromEntries(LIMITED_ASPECTS.map((key) => [key, RECRUITMENT_ASPECTS[key]]))
@@ -42,6 +78,8 @@ export interface ReviewAction {
   /** Stored logo path (see utils/companyLogoUrl). */
   employerLogo: string | null
   jobTitle: string | null | undefined
+  /** What this application lets them rate, based on how far it got. */
+  scope: ReviewScope | null
 }
 
 /** One company in the "Ready to review" list, with every job there still to review. */
@@ -69,6 +107,7 @@ export function openActions(opportunities: ReviewOpportunity[] = []): ReviewActi
       employerName: item.employer?.name,
       employerLogo: item.employer?.logo ?? null,
       jobTitle: item.job_title,
+      scope: item.recruitment?.scope ?? null,
     }))
 }
 

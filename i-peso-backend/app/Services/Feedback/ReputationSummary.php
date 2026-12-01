@@ -81,8 +81,10 @@ class ReputationSummary
             'recommend_percent' => (int) round($counted->where('recommend', true)->count() / $people * 100),
             'aspects' => $averages,
             'distribution' => $distribution,
-            'strengths' => collect($averages)->filter(fn ($aspect) => $aspect['average'] >= self::STRENGTH_AT)->keys()->values(),
-            'to_improve' => collect($averages)->filter(fn ($aspect) => $aspect['average'] <= self::IMPROVE_AT)->keys()->values(),
+            // Not every reviewer can rate every aspect (see ReviewScope), so an aspect
+            // needs as many ratings as the summary itself before it is called out.
+            'strengths' => collect($averages)->filter(fn ($aspect) => $aspect['ratings'] >= self::MIN_REVIEWS && $aspect['average'] >= self::STRENGTH_AT)->keys()->values(),
+            'to_improve' => collect($averages)->filter(fn ($aspect) => $aspect['ratings'] >= self::MIN_REVIEWS && $aspect['average'] <= self::IMPROVE_AT)->keys()->values(),
         ];
     }
 

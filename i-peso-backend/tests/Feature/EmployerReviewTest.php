@@ -111,19 +111,93 @@ class EmployerReviewTest extends TestCase
             ->assertStatus(422)->assertJsonValidationErrors('agree_guidelines');
     }
 
-    public function test_an_older_limited_review_stays_editable_and_can_be_completed(): void
+    // ── What each stage of an application can rate ──────────────────────────
+
+    public function test_each_stage_rates_only_what_the_applicant_went_through(): void
+    {
+        $seeker = $this->seeker('ana@example.test');
+        $old = ['created_at' => now()->subDays(20)];
+        $cases = [
+            'just applied' => [$this->application($seeker, 'pending'), 'applied', ['posting_accuracy']],
+            'viewed, not answered' => [$this->application($seeker, 'reviewed'), 'applied', ['posting_accuracy']],
+            'no reply in 14 days' => [$this->application($seeker, 'pending', $old), 'no_response', ['communication', 'posting_accuracy']],
+            'not selected' => [$this->application($seeker, 'rejected'), 'not_selected', ['communication', 'posting_accuracy']],
+            'shortlisted' => [$this->application($seeker, 'shortlisted'), 'shortlisted', ['communication', 'process', 'posting_accuracy']],
+            'interview coming up' => [$this->withInterview($this->application($seeker, 'interview'), now()->addDay()), 'interview_scheduled', ['communication', 'process', 'posting_accuracy']],
+            'interview cancelled before it happened' => [$this->withInterview($this->application($seeker, 'rejected'), now()->addDay(), 'cancelled'), 'interview_scheduled', ['communication', 'process', 'posting_accuracy']],
+            'interviewed, then not selected' => [$this->withInterview($this->application($seeker, 'rejected'), now()->subDays(2)), 'interviewed', ['communication', 'process', 'professionalism', 'posting_accuracy']],
+            'hired' => [$this->application($seeker, 'hired'), 'hired', ['communication', 'process', 'professionalism', 'posting_accuracy']],
+            'withdrew right away' => [$this->application($seeker, 'withdrawn', ['status_changed_at' => now()]), 'withdrawn', ['posting_accuracy']],
+            'withdrew after waiting 14 days' => [$this->application($seeker, 'withdrawn', $old + ['status_changed_at' => now()]), 'no_response', ['communication', 'posting_accuracy']],
+            'withdrew after an interview' => [$this->withInterview($this->application($seeker, 'withdrawn'), now()->subDays(2)), 'interviewed', ['communication', 'process', 'professionalism', 'posting_accuracy']],
+        ];
+        Sanctum::actingAs($seeker);
+
+        $items = collect($this->getJson('/api/seeker/reviews')->assertOk()->json('opportunities'));
+        foreach ($cases as $case => [$id, $stage, $aspects]) {
+            $scope = $items->firstWhere('source_id', $id)['recruitment']['scope'];
+            $this->assertSame($stage, $scope['stage'], $case);
+            $this->assertSame($aspects, collect($scope['aspects'])->pluck('key')->all(), $case);
+            $this->assertCount(4 - count($aspects), $scope['locked'], $case);
+            foreach ($scope['locked'] as $locked) {
+                $this->assertNotEmpty($locked['reason'], $case);
+            }
+        }
+    }
+
+    public function test_a_review_keeps_only_the_stars_the_applicant_could_give(): void
+    {
+        $seeker = $this->seeker('ana@example.test');
+        $justApplied = $this->application($seeker, 'pending');
+        Sanctum::actingAs($seeker);
+
+        // An older app sends all four: only the job posting is kept.
+        $review = $this->postJson('/api/seeker/reviews', $this->recruitmentPayload($justApplied))->assertCreated()->json('review');
+        $this->assertSame(['posting_accuracy' => 5], $review['ratings_map']);
+        $this->assertTrue($review['limited']);
+        $this->assertSame(['posting_accuracy'], collect($review['ratings'])->pluck('key')->all());
+        $this->assertSame('applied', $review['scope']['stage']);
+
+        // What they can rate still needs stars.
+        $this->postJson('/api/seeker/reviews', [
+            'application_id' => $this->application($seeker, 'shortlisted'), 'recommend' => true, 'agree_guidelines' => true,
+            'ratings' => ['posting_accuracy' => 4],
+        ])->assertStatus(422)->assertJsonValidationErrors(['ratings.communication', 'ratings.process']);
+    }
+
+    public function test_aspects_that_open_later_can_be_added_to_the_review(): void
+    {
+        $seeker = $this->seeker('ana@example.test');
+        $application = $this->application($seeker, 'pending', ['created_at' => now()->subDays(20)]);
+        Sanctum::actingAs($seeker);
+        $id = $this->postJson('/api/seeker/reviews', $this->recruitmentPayload($application))->json('review.id');
+        $this->assertSame(['communication' => 5, 'posting_accuracy' => 5], EmployerReview::find($id)->ratings);
+
+        // The employer finally replies with an interview, and it takes place.
+        DB::table('applications')->where('apply_id', $application)->update(['status' => 'interview']);
+        $this->withInterview($application, now()->subDays(2));
+
+        $item = collect($this->getJson('/api/seeker/reviews')->json('opportunities'))->firstWhere('source_id', $application);
+        $this->assertSame(['process', 'professionalism'], $item['recruitment']['newly_unlocked']);
+
+        $this->putJson("/api/seeker/reviews/{$id}", ['recommend' => true, 'ratings' => $this->recruitmentRatings(4)])
+            ->assertOk()->assertJsonPath('review.limited', false)->assertJsonCount(4, 'review.ratings');
+        $item = collect($this->getJson('/api/seeker/reviews')->json('opportunities'))->firstWhere('source_id', $application);
+        $this->assertSame([], $item['recruitment']['newly_unlocked']);
+    }
+
+    public function test_an_older_review_with_aspects_now_closed_keeps_only_open_ones_when_edited(): void
     {
         $seeker = $this->seeker('ana@example.test');
         $application = $this->application($seeker, 'pending');
         Sanctum::actingAs($seeker);
         $id = $this->postJson('/api/seeker/reviews', $this->recruitmentPayload($application))->json('review.id');
-        // As written under the old rule for an unanswered application.
-        EmployerReview::whereKey($id)->update(['limited' => true, 'ratings' => json_encode(['communication' => 1, 'posting_accuracy' => 3])]);
+        // Written when every aspect was open from the moment of applying.
+        EmployerReview::whereKey($id)->update(['limited' => false, 'ratings' => json_encode($this->recruitmentRatings(2))]);
+        $this->assertCount(4, $this->getJson('/api/seeker/reviews')->json('reviews.0.ratings'));
 
-        $this->putJson("/api/seeker/reviews/{$id}", ['recommend' => false, 'ratings' => ['communication' => 2, 'posting_accuracy' => 3]])
-            ->assertOk()->assertJsonPath('review.limited', true);
-        $this->putJson("/api/seeker/reviews/{$id}", ['recommend' => false, 'ratings' => $this->recruitmentRatings()])
-            ->assertOk()->assertJsonPath('review.limited', false)->assertJsonCount(4, 'review.ratings');
+        $this->putJson("/api/seeker/reviews/{$id}", ['recommend' => false, 'ratings' => $this->recruitmentRatings(3)])
+            ->assertOk()->assertJsonPath('review.limited', true)->assertJsonPath('review.ratings_map', ['posting_accuracy' => 3]);
     }
 
     public function test_every_aspect_needs_one_to_five_stars(): void
@@ -207,7 +281,7 @@ class EmployerReviewTest extends TestCase
         $reviewers = collect(['a', 'b'])->map(fn ($name) => $this->seeker("{$name}@example.test"));
         foreach ($reviewers as $seeker) {
             Sanctum::actingAs($seeker);
-            $this->postJson('/api/seeker/reviews', $this->recruitmentPayload($this->application($seeker, 'reviewed')))->assertCreated();
+            $this->postJson('/api/seeker/reviews', $this->recruitmentPayload($this->application($seeker, 'hired')))->assertCreated();
         }
         // The same person reviewing a second application doesn't make three.
         Sanctum::actingAs($reviewers[0]);
@@ -224,7 +298,7 @@ class EmployerReviewTest extends TestCase
         $third = $this->seeker('c@example.test');
         Sanctum::actingAs($third);
         $this->postJson('/api/seeker/reviews', [
-            'type' => 'recruitment', 'application_id' => $this->application($third, 'interview'), 'recommend' => false, 'agree_guidelines' => true,
+            'type' => 'recruitment', 'application_id' => $this->application($third, 'hired'), 'recommend' => false, 'agree_guidelines' => true,
             'ratings' => ['communication' => 2, 'process' => 2, 'professionalism' => 5, 'posting_accuracy' => 2],
         ])->assertCreated();
 
@@ -236,7 +310,11 @@ class EmployerReviewTest extends TestCase
         $this->assertSame(67, $summary['recommend_percent']);
         // Latest review per person: 5, 5 and 2 stars.
         $this->assertEquals(4.0, $summary['aspects']['communication']['average']);
-        $this->assertContains('professionalism', $summary['strengths']);
+        // The rejection without an interview couldn't rate professionalism, so it averages the two who could,
+        // and two ratings are too few to call it a strength. Posting accuracy (5, 5, 2) has three.
+        $this->assertNotContains('professionalism', $summary['strengths']);
+        $this->assertSame(2, $summary['aspects']['professionalism']['ratings']);
+        $this->assertSame(3, $summary['aspects']['communication']['ratings']);
         $this->assertSame([], $summary['to_improve']);
     }
 
@@ -275,7 +353,7 @@ class EmployerReviewTest extends TestCase
         foreach (['a', 'b', 'c'] as $name) {
             $seeker = $this->seeker("{$name}@example.test");
             Sanctum::actingAs($seeker);
-            $this->postJson('/api/seeker/reviews', $this->recruitmentPayload($this->application($seeker, 'reviewed')))->assertCreated();
+            $this->postJson('/api/seeker/reviews', $this->recruitmentPayload($this->application($seeker, 'hired')))->assertCreated();
         }
         // One of them was written about working there, before reviews were unified.
         EmployerReview::query()->latest('id')->first()->update(['type' => 'employment', 'ratings' => ['work_environment' => 3, 'management' => 3, 'job_accuracy' => 3, 'overall' => 3]]);
@@ -340,6 +418,16 @@ class EmployerReviewTest extends TestCase
     }
 
     // ── Helpers ─────────────────────────────────────────────────────────────
+
+    private function withInterview(int $applicationId, \DateTimeInterface $at, string $status = 'scheduled'): int
+    {
+        DB::table('interview_schedules')->insert([
+            'apply_id' => $applicationId, 'mode_of_interview' => 'onsite', 'schedule' => $at, 'status' => $status,
+            'created_at' => now()->subDays(5), 'updated_at' => now()->subDays(5),
+        ]);
+
+        return $applicationId;
+    }
 
     private function recruitmentRatings(int $stars = 5): array
     {

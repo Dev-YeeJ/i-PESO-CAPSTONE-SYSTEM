@@ -99,7 +99,6 @@ function PublicReviewCard({ review }: { review: PublicReview }) {
           </Text>
         </View>
       </View>
-      {review.limited ? <Text style={styles.limited}>Employer didn&apos;t respond to their application</Text> : null}
 
       <View style={styles.aspectList}>
         {review.ratings.map((rating) => (
@@ -139,7 +138,6 @@ const styles = StyleSheet.create({
   ratingRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.lg, rowGap: spacing.xs, marginTop: spacing.sm },
   average: { ...textStyles.smallBold, color: colors.textPrimary },
   recommend: { ...textStyles.smallBold },
-  limited: { ...textStyles.small, color: colors.textSecondary, marginTop: spacing.xs },
   aspectList: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.lg, rowGap: spacing.xs, marginTop: spacing.sm },
   aspectValue: { ...textStyles.smallBold, color: colors.textPrimary },
   comment: { ...textStyles.body, color: colors.textPrimary, lineHeight: 20, marginTop: spacing.sm },

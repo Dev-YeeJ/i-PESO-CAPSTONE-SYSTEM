@@ -19,6 +19,43 @@ export const EMPLOYMENT_ASPECTS = {
   overall: 'Overall experience',
 }
 
+/**
+ * What one application lets the seeker rate, from the API's "scope": each step
+ * the application reached (a reply, a shortlist, an interview) opens more.
+ * Without a scope (an older server), every hiring aspect.
+ * @returns {{ aspects: Record<string, string>, locked: Array<{key: string, label: string, reason: string}>, stageLabel: string|null }}
+ */
+export function scopeAspects(scope) {
+  if (!scope?.aspects) return { aspects: RECRUITMENT_ASPECTS, locked: [], stageLabel: null }
+  return {
+    aspects: Object.fromEntries(scope.aspects.map((aspect) => [aspect.key, aspect.label])),
+    locked: scope.locked ?? [],
+    stageLabel: scope.stage_label ?? null,
+  }
+}
+
+/** "Job posting accuracy", "Communication and Process", "A, B and C". */
+export function joinLabels(labels = []) {
+  if (labels.length <= 1) return labels[0] ?? ''
+  return `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`
+}
+
+/**
+ * Aspects that opened after the seeker wrote their review (e.g. after their
+ * interview), by application id, so their review can invite an update.
+ * @returns {Record<string, string[]>} application id → aspect labels
+ */
+export function newlyUnlockedByApplication(opportunities = []) {
+  const result = {}
+  for (const item of opportunities) {
+    const keys = item.recruitment?.newly_unlocked ?? []
+    if (item.source !== 'application' || !keys.length) continue
+    const labels = Object.fromEntries((item.recruitment.scope?.aspects ?? []).map((aspect) => [aspect.key, aspect.label]))
+    result[item.source_id] = keys.map((key) => labels[key] ?? RECRUITMENT_ASPECTS[key] ?? key)
+  }
+  return result
+}
+
 export function aspectsFor(type, limited) {
   if (type === 'employment') return EMPLOYMENT_ASPECTS
   if (limited) return Object.fromEntries(LIMITED_ASPECTS.map((key) => [key, RECRUITMENT_ASPECTS[key]]))
@@ -44,6 +81,8 @@ export function openActions(opportunities = []) {
       employerName: item.employer?.name,
       employerLogo: item.employer?.logo ?? null,
       jobTitle: item.job_title,
+      // What this application lets them rate, based on how far it got.
+      scope: item.recruitment?.scope ?? null,
     }))
 }
 

@@ -749,6 +749,17 @@ function toFormData(fields: Record<string, unknown>, file?: { uri: string; name:
 export type ReviewType = 'recruitment' | 'employment'
 export type ReviewSource = 'application' | 'placement'
 export type ReviewStatus = 'published' | 'held' | 'hidden'
+/**
+ * ReviewScope::for — what one application lets the seeker rate, from how far it got
+ * (applied → reply → shortlist/interview invite → interview or hire). Never compute this in the app.
+ */
+export interface ReviewScope {
+  stage: string
+  stage_label: string
+  aspects: { key: string; label: string }[]
+  locked: { key: string; label: string; reason: string }[]
+}
+
 /** FeedbackEligibility::describe — one review type for one interaction. Never compute this in the app. */
 export interface ReviewRule {
   allowed: boolean
@@ -758,6 +769,10 @@ export interface ReviewRule {
   available_from?: string
   review_id: number | null
   review_status: ReviewStatus | null
+  /** Older servers leave it out: then every hiring aspect is rated. */
+  scope?: ReviewScope
+  /** Aspects that opened after the seeker wrote their review (e.g. after the interview). */
+  newly_unlocked?: string[]
 }
 
 /** FeedbackEligibility::opportunitiesFor — an application or a PESO-linked placement. */
@@ -810,6 +825,8 @@ export interface OwnReview extends PublicReview {
   ratings_map: Record<string, number>
   /** What this review may be about when edited (hiring process and/or working there). */
   allowed_types?: ReviewType[]
+  /** What an edit can rate now (hiring reviews only). */
+  scope?: ReviewScope | null
   created_at: string
   edited_at: string | null
 }

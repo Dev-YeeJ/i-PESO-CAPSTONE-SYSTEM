@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { ShieldCheck } from 'lucide-react'
+import { Lock, ShieldCheck } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { reviewService } from '@/services/reviewService'
-import { aspectsFor } from '@/utils/reviews'
+import { aspectsFor, scopeAspects } from '@/utils/reviews'
 import { StarInput } from './StarRating'
 
 const HINTS = {
@@ -20,17 +20,23 @@ const HINTS = {
 
 /**
  * Write or edit THE review of one application: a review of the company's
- * hiring process, open from the moment the seeker applies. A review written
- * earlier about working there keeps its own questions when edited.
- * target: { source: 'application', sourceId, employerName, jobTitle }
+ * hiring process, open from the moment the seeker applies. It asks only about
+ * what the seeker went through (the API's "scope"): someone who just applied
+ * rates the job posting; a reply, a shortlist and an interview each open more.
+ * Closed aspects are listed with why, so nothing looks missing. A review
+ * written earlier about working there keeps its own questions when edited.
+ * target: { source: 'application', sourceId, employerName, jobTitle, scope }
  * existing: the seeker's own review when editing.
  */
 export default function ReviewFormDialog({ target, existing, onClose, onSaved }) {
   const isEdit = !!existing
   const type = existing?.type ?? 'recruitment'
-  // Every hiring aspect is rated now; an older limited review is completed when edited.
-  const aspects = aspectsFor(type, false)
   const employment = type === 'employment'
+  const scoped = scopeAspects(existing ? existing.scope : target?.scope)
+  const aspects = employment ? aspectsFor(type) : scoped.aspects
+  const locked = employment ? [] : scoped.locked
+  // Opened since they last saved (e.g. after the interview).
+  const isNew = (key) => isEdit && !employment && existing.ratings_map?.[key] == null
 
   const [ratings, setRatings] = useState(() => existing?.ratings_map ?? {})
   const [recommend, setRecommend] = useState(existing ? existing.recommend : null)
@@ -89,6 +95,11 @@ export default function ReviewFormDialog({ target, existing, onClose, onSaved })
             {!employment && ' Rate how the hiring was handled, not whether you got the job.'}
           </span>
         </p>
+        {!employment && scoped.stageLabel && (
+          <p className="text-sm text-slate-600">
+            Your application: <strong className="text-slate-800">{scoped.stageLabel}</strong>. You rate what you went through, so your review counts only where you saw it for yourself.
+          </p>
+        )}
         {errors.form && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{errors.form}</p>}
         {errors.type && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{errors.type}</p>}
 
@@ -96,6 +107,7 @@ export default function ReviewFormDialog({ target, existing, onClose, onSaved })
 
           {Object.entries(aspects).map(([key, label]) => (
             <div key={key}>
+              {isNew(key) && <span className="mb-1 inline-block rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-800 ring-1 ring-blue-200">New: you can rate this now</span>}
               <StarInput
                 label={label}
                 value={ratings[key] ?? 0}
@@ -105,6 +117,20 @@ export default function ReviewFormDialog({ target, existing, onClose, onSaved })
               <p className="mt-0.5 text-xs text-slate-500">{HINTS[key]}</p>
             </div>
           ))}
+
+          {locked.length > 0 && (
+            <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-3" data-testid="locked-aspects">
+              <p className="text-xs font-bold text-slate-600">Not part of your review yet</p>
+              <ul className="mt-2 space-y-2">
+                {locked.map((aspect) => (
+                  <li key={aspect.key} className="flex gap-2 text-sm">
+                    <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />
+                    <span><span className="font-semibold text-slate-500">{aspect.label}</span> <span className="text-xs text-slate-500">· {aspect.reason}</span></span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <fieldset>
             <legend className="text-sm font-bold text-slate-800">{employment ? 'Would you recommend working here?' : 'Would you recommend applying here?'}</legend>

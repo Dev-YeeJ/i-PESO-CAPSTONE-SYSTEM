@@ -82,7 +82,6 @@ const ReviewCard = forwardRef(function ReviewCard({ review }, ref) {
           {review.recommend ? <ThumbsUp className="h-3.5 w-3.5" aria-hidden /> : <ThumbsDown className="h-3.5 w-3.5" aria-hidden />}
           {review.recommend ? 'Recommends you' : "Doesn't recommend you"}
         </span>
-        {review.limited && <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">You didn't respond to this application</span>}
       </div>
 
       {review.comment ? (

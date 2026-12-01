@@ -39,7 +39,10 @@ export default function ReputationSummaryCard({ section, minReviews = 3 }) {
       <dl className="mt-4 space-y-2">
         {aspects.map(([key, aspect]) => (
           <div key={key} className="grid grid-cols-[minmax(0,10rem)_1fr_2.5rem] items-center gap-3 text-sm">
-            <dt className="truncate text-slate-700">{aspect.label}</dt>
+            <dt className="truncate text-slate-700">
+              {aspect.label}
+              {aspect.ratings != null && <span className="ml-1 text-xs text-slate-400">({aspect.ratings})<span className="sr-only"> {aspect.ratings === 1 ? 'rating' : 'ratings'}</span></span>}
+            </dt>
             <dd className="h-2 overflow-hidden rounded-full bg-slate-200" aria-hidden>
               <span className="block h-full rounded-full bg-amber-400" style={{ width: `${(aspect.average / 5) * 100}%` }} />
             </dd>

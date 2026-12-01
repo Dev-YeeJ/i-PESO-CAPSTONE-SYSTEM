@@ -14,7 +14,8 @@ use Illuminate\Support\Collection;
 /**
  * Who may review which employer, and when. Every review comes from a real
  * application recorded in i-PESO, and each application gets ONE review of the
- * company's hiring process, open as soon as the seeker has applied.
+ * company's hiring process, open as soon as the seeker has applied. What it
+ * rates depends on how far the application got (see ReviewScope).
  *
  * "Working here" (employment) reviews are no longer written. Ones written
  * earlier stay published and their authors can still edit or take them back.
@@ -36,7 +37,7 @@ class FeedbackEligibility
         $byApplication = $reviews->whereNotNull('application_id')->groupBy('application_id');
 
         $applications = $seeker->applications()
-            ->with('jobVacancy.employer')
+            ->with(['jobVacancy.employer', 'interviewSchedules'])
             ->latest()
             ->get()
             ->filter(fn (Application $application) => $application->jobVacancy?->employer !== null);
@@ -61,13 +62,19 @@ class FeedbackEligibility
 
     /**
      * The hiring process can be reviewed from the moment the seeker applies,
-     * with every hiring aspect.
+     * rating only what they have actually seen of it so far.
      *
-     * @return array{allowed: bool, limited: bool}
+     * @return array{allowed: bool, limited: bool, scope: array}
      */
     public function recruitment(Application $application): array
     {
-        return ['allowed' => true, 'limited' => false];
+        $scope = ReviewScope::for($application);
+
+        return [
+            'allowed' => true,
+            'limited' => count($scope['aspects']) < count(FeedbackAspects::RECRUITMENT_ASPECTS),
+            'scope' => $scope,
+        ];
     }
 
     /**
@@ -133,7 +140,15 @@ class FeedbackEligibility
     {
         $review = $existing->sortByDesc('id')->first();
 
-        return $rule + ['review_id' => $review?->id, 'review_status' => $review?->status];
+        // Aspects that opened after they wrote their review, so the list can invite an update.
+        $newlyUnlocked = [];
+        if ($review && $review->type === FeedbackAspects::RECRUITMENT && isset($rule['scope'])) {
+            $newlyUnlocked = collect($rule['scope']['aspects'])
+                ->reject(fn (array $aspect) => isset(($review->ratings ?? [])[$aspect['key']]))
+                ->pluck('key')->values()->all();
+        }
+
+        return $rule + ['review_id' => $review?->id, 'review_status' => $review?->status, 'newly_unlocked' => $newlyUnlocked];
     }
 
     /** @return array{id: int, type: string, status: string}|null */

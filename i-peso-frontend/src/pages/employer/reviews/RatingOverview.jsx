@@ -86,7 +86,10 @@ export default function RatingOverview({ section, minReviews = 3 }) {
             {aspects.map(([key, aspect], index) => (
               <div key={key}>
                 <div className="flex justify-between gap-3 text-sm">
-                  <dt className="text-slate-700">{aspect.label}</dt>
+                  <dt className="text-slate-700">
+                    {aspect.label}
+                    {aspect.ratings != null && <span className="ml-1.5 text-xs text-slate-400">{aspect.ratings} {aspect.ratings === 1 ? 'rating' : 'ratings'}</span>}
+                  </dt>
                   <dd className="font-bold tabular-nums text-slate-900">{aspect.average.toFixed(1)}<span className="sr-only"> out of 5</span></dd>
                 </div>
                 <div className="mt-1"><Bar percent={(aspect.average / 5) * 100} delay={0.2 + index * 0.05} className="bg-brand-navy" /></div>

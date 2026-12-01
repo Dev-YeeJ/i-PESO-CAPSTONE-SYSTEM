@@ -20,7 +20,7 @@ class ReviewService
      */
     public function submit(JobSeeker $seeker, array $data, ?string $ip): EmployerReview
     {
-        [$employerId, $limited, $source] = $this->resolveInteraction($seeker, $data);
+        [$employerId, $allowed, $source] = $this->resolveInteraction($seeker, $data);
 
         // One review per application or hire: the hiring process OR working there.
         $existing = EmployerReview::query()
@@ -33,7 +33,7 @@ class ReviewService
             ]);
         }
 
-        $ratings = $this->validatedRatings($data['type'], $limited, $data['ratings'] ?? []);
+        $ratings = $this->validatedRatings($allowed, $data['ratings'] ?? []);
         $comment = $this->cleanComment($data['comment'] ?? null);
         $reasons = ContentScreen::check($comment);
 
@@ -45,7 +45,7 @@ class ReviewService
             'ratings' => $ratings,
             'recommend' => (bool) $data['recommend'],
             'comment' => $comment,
-            'limited' => $limited,
+            'limited' => $this->isLimited($data['type'], $ratings),
             'status' => $reasons === [] ? EmployerReview::PUBLISHED : EmployerReview::HELD,
             'hold_reason' => ContentScreen::describe($reasons),
             'submitted_ip' => $ip,
@@ -72,15 +72,14 @@ class ReviewService
             }
         }
 
-        // Hiring reviews now rate every aspect. An older limited one stays limited
-        // until it is edited with all of them.
-        $full = FeedbackAspects::forReview($type);
-        $limited = $type === FeedbackAspects::RECRUITMENT
-            && $review->type === FeedbackAspects::RECRUITMENT
-            && $review->limited
-            && array_diff_key($full, $data['ratings'] ?? []) !== [];
+        // A hiring review rates what the application has reached by now, so an
+        // update can add aspects that opened since (after an interview, say).
+        $review->loadMissing(['application.interviewSchedules']);
+        $allowed = $type === FeedbackAspects::RECRUITMENT && $review->application
+            ? $this->scopedAspects($review->application)
+            : FeedbackAspects::forReview($type);
 
-        $ratings = $this->validatedRatings($type, $limited, $data['ratings'] ?? []);
+        $ratings = $this->validatedRatings($allowed, $data['ratings'] ?? []);
         $comment = $this->cleanComment($data['comment'] ?? null);
         $reasons = ContentScreen::check($comment);
 
@@ -94,7 +93,7 @@ class ReviewService
 
         $review->update([
             'type' => $type,
-            'limited' => $limited,
+            'limited' => $this->isLimited($type, $ratings),
             'ratings' => $ratings,
             'recommend' => (bool) $data['recommend'],
             'comment' => $comment,
@@ -117,14 +116,14 @@ class ReviewService
         return $review;
     }
 
-    /** @return array{0: int, 1: bool, 2: array} [employer id, limited, source columns] */
+    /** @return array{0: int, 1: array<string, string>, 2: array} [employer id, aspects to rate, source columns] */
     private function resolveInteraction(JobSeeker $seeker, array $data): array
     {
         $type = $data['type'];
 
         if (! empty($data['application_id'])) {
             $application = Application::query()
-                ->with('jobVacancy')
+                ->with(['jobVacancy', 'interviewSchedules'])
                 ->where('apply_id', $data['application_id'])
                 ->where('seeker_id', $seeker->seeker_id)
                 ->first();
@@ -141,7 +140,11 @@ class ReviewService
                 $this->deny($rule['reason']);
             }
 
-            return [$application->jobVacancy->employer_id, (bool) ($rule['limited'] ?? false), ['application_id' => $application->apply_id]];
+            $aspects = $type === FeedbackAspects::RECRUITMENT
+                ? $this->scopedAspects($application)
+                : FeedbackAspects::forReview($type);
+
+            return [$application->jobVacancy->employer_id, $aspects, ['application_id' => $application->apply_id]];
         }
 
         if (! empty($data['placement_record_id'])) {
@@ -159,15 +162,33 @@ class ReviewService
                 $this->deny($rule['reason']);
             }
 
-            return [$record->employer_id, false, ['placement_record_id' => $record->id]];
+            return [$record->employer_id, FeedbackAspects::forReview($type), ['placement_record_id' => $record->id]];
         }
 
         $this->deny('Choose the application or job this review is about.');
     }
 
-    private function validatedRatings(string $type, bool $limited, array $ratings): array
+    /** @return array<string, string> the hiring aspects this application has reached, key => label */
+    private function scopedAspects(Application $application): array
     {
-        $aspects = FeedbackAspects::forReview($type, $limited);
+        return array_intersect_key(FeedbackAspects::RECRUITMENT_ASPECTS, array_flip(ReviewScope::keys($application)));
+    }
+
+    /** A hiring review that couldn't rate every aspect yet. */
+    private function isLimited(string $type, array $ratings): bool
+    {
+        return $type === FeedbackAspects::RECRUITMENT
+            && count($ratings) < count(FeedbackAspects::RECRUITMENT_ASPECTS);
+    }
+
+    /**
+     * Every aspect the seeker can rate needs 1-5 stars. Stars for aspects they
+     * haven't reached (an older app may send all four) are dropped, not stored.
+     *
+     * @param  array<string, string>  $aspects
+     */
+    private function validatedRatings(array $aspects, array $ratings): array
+    {
         $clean = [];
         $errors = [];
 

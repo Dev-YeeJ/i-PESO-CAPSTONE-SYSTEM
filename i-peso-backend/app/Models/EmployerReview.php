@@ -72,9 +72,20 @@ class EmployerReview extends Model
         return $query->where('status', self::PUBLISHED);
     }
 
+    /**
+     * The aspects this review rated. A hiring review rates only what the
+     * applicant had reached (see ReviewScope), so it lists the ones it has stars for.
+     */
     public function aspects(): array
     {
-        return FeedbackAspects::forReview($this->type, $this->limited);
+        $all = FeedbackAspects::forReview($this->type);
+        if ($this->type !== FeedbackAspects::RECRUITMENT || empty($this->ratings)) {
+            return $all;
+        }
+
+        $rated = array_intersect_key($all, $this->ratings);
+
+        return $rated === [] ? $all : $rated;
     }
 
     /** Average of this review's own stars. */

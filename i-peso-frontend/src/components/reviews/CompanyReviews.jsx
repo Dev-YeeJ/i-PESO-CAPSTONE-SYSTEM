@@ -51,7 +51,6 @@ export default function CompanyReviews({ employerId, compact = false, onSeeAll }
                   {review.recommend ? <ThumbsUp className="h-3.5 w-3.5" aria-hidden /> : <ThumbsDown className="h-3.5 w-3.5" aria-hidden />}
                   {review.recommend ? 'Recommends' : "Doesn't recommend"}
                 </span>
-                {review.limited && <span className="text-xs text-amber-700">Employer didn't respond to their application</span>}
               </div>
               <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
                 {review.ratings.map((rating) => <li key={rating.key}>{rating.label}: <strong className="text-slate-800">{rating.value}</strong>/5</li>)}

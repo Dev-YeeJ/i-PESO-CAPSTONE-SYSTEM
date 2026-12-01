@@ -9,7 +9,7 @@ import ReviewFormDialog from '@/components/reviews/ReviewFormDialog'
 import { Stars } from '@/components/reviews/StarRating'
 import { reviewService } from '@/services/reviewService'
 import { cn } from '@/lib/utils'
-import { MY_REVIEWS_KEY, findRequestedReview, groupActionsByCompany, openActions } from '@/utils/reviews'
+import { MY_REVIEWS_KEY, findRequestedReview, groupActionsByCompany, openActions, joinLabels, newlyUnlockedByApplication } from '@/utils/reviews'
 import PortalPageHeader from '@/components/shell/PortalPageHeader'
 
 const COMPANIES_SHOWN = 4
@@ -45,6 +45,7 @@ export default function MyReviewsPage() {
   const { data, isLoading, error, refetch } = useQuery({ queryKey: MY_REVIEWS_KEY, queryFn: reviewService.getMine })
   const actions = useMemo(() => openActions(data?.opportunities), [data])
   const reviews = useMemo(() => data?.reviews ?? [], [data])
+  const unlocked = useMemo(() => newlyUnlockedByApplication(data?.opportunities), [data])
 
   // A notification links here as ?review=application-12-employment: open the
   // review for that job (or their existing one) with that kind preselected.
@@ -123,6 +124,13 @@ export default function MyReviewsPage() {
                       </div>
                       {review.comment && <p className="mt-3 whitespace-pre-line text-sm text-slate-700">{review.comment}</p>}
 
+                      {unlocked[review.application_id] && (
+                        <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-900">
+                          <span>Your application moved forward: you can now rate <strong>{joinLabels(unlocked[review.application_id])}</strong>.</span>
+                          <button type="button" onClick={() => setEditing(review)} className="font-bold underline-offset-2 hover:underline focus:outline-none focus-visible:rounded focus-visible:ring-2 focus-visible:ring-focus">Update review</button>
+                        </p>
+                      )}
+
                       {review.status === 'held' && review.hold_reason && (
                         <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">PESO will check this review before it appears: {review.hold_reason.toLowerCase()}.</p>
                       )}
@@ -176,7 +184,7 @@ function ReadyToReview({ actions, onReview }) {
   return (
     <section className="rounded-2xl border border-slate-200 border-l-4 border-l-brand-gold bg-white p-5 shadow-card" aria-labelledby="ready-heading">
       <h2 id="ready-heading" className="text-lg font-semibold text-slate-900">Ready to review <span className="font-normal text-slate-500">({actions.length})</span></h2>
-      <p className="mt-1 text-sm text-slate-600">PESO confirmed you applied to these employers. Rate how they handled your application.</p>
+      <p className="mt-1 text-sm text-slate-600">PESO confirmed you applied to these employers. Rate how they handled your application: the further it went, the more you can rate.</p>
       {companies.length === 0 ? (
         <p className="mt-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-sm text-slate-600">
           Nothing to review right now. Every company you apply to through i-PESO appears here.
@@ -196,7 +204,10 @@ function ReadyToReview({ actions, onReview }) {
                 <ul className="mt-3 divide-y divide-slate-100 border-t border-slate-100">
                   {company.jobs.map((job) => (
                     <li key={job.key} className="flex items-center justify-between gap-3 pt-2.5 [&:not(:first-child)]:mt-2.5">
-                      <span className="min-w-0 truncate text-sm text-slate-700">{job.jobTitle ?? 'Job'} <span className="text-slate-400">· hiring process</span></span>
+                      <span className="min-w-0 text-sm text-slate-700">
+                        <span className="block truncate">{job.jobTitle ?? 'Job'}</span>
+                        {job.scope?.stage_label && <span className="block truncate text-xs text-slate-500">{job.scope.stage_label} · rate {job.scope.aspects.length} of {job.scope.aspects.length + (job.scope.locked?.length ?? 0)}</span>}
+                      </span>
                       <Button size="sm" variant="navy" icon={Star} onClick={() => onReview(job)} aria-label={`Review ${company.employerName}, ${job.jobTitle ?? 'job'}`}>Review</Button>
                     </li>
                   ))}

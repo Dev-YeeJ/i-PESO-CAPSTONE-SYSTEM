@@ -6,7 +6,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons'
 import type { OwnReview, ReviewType } from '@/services/seekerService'
 import { seekerService } from '@/services/seekerService'
 import { apiErrorMessage } from '@/utils/apiError'
-import { aspectsFor, MY_REVIEWS_KEY, REVIEW_GUIDELINES_URL, type ReviewAction } from '@/utils/reviews'
+import { aspectsFor, MY_REVIEWS_KEY, REVIEW_GUIDELINES_URL, scopeAspects, type ReviewAction } from '@/utils/reviews'
 import { useToast } from '@/stores/toastStore'
 import { AlertBox } from '@/components/ui/AlertBox'
 import { BottomSheet } from '@/components/ui/BottomSheet'
@@ -41,8 +41,10 @@ interface ReviewFormSheetProps {
 
 /**
  * Write or edit THE review of one application: a review of the company's hiring process, open
- * from the moment the seeker applies. A review written earlier about working there keeps its
- * own questions when edited. Mount it only while open (`{target && <ReviewFormSheet … />}`):
+ * from the moment the seeker applies. It asks only about what the seeker went through (the API's
+ * "scope"): someone who just applied rates the job posting; a reply, a shortlist and an interview
+ * each open more. Closed aspects are listed with why. A review written earlier about working
+ * there keeps its own questions when edited. Mount it only while open (`{target && <ReviewFormSheet … />}`):
  * the form state is initialised from the props once.
  */
 export function ReviewFormSheet({ target, existing, onClose, onSaved }: ReviewFormSheetProps) {
@@ -51,9 +53,12 @@ export function ReviewFormSheet({ target, existing, onClose, onSaved }: ReviewFo
 
   const isEdit = !!existing
   const type: ReviewType = existing?.type ?? 'recruitment'
-  // Every hiring aspect is rated now; an older limited review is completed when edited.
-  const aspects = aspectsFor(type, false)
   const employment = type === 'employment'
+  const scoped = scopeAspects(existing ? existing.scope : target?.scope)
+  const aspects = employment ? aspectsFor(type) : scoped.aspects
+  const locked = employment ? [] : scoped.locked
+  // Opened since they last saved (e.g. after the interview).
+  const isNew = (key: string) => isEdit && !employment && existing?.ratings_map?.[key] == null
 
   const [ratings, setRatings] = useState<Record<string, number>>(() => ({ ...(existing?.ratings_map ?? {}) }))
   const [recommend, setRecommend] = useState<boolean | null>(existing ? existing.recommend : null)
@@ -155,11 +160,17 @@ export function ReviewFormSheet({ target, existing, onClose, onSaved }: ReviewFo
             {!employment ? ' Rate how the hiring was handled, not whether you got the job.' : ''}
           </Text>
         </View>
+        {!employment && scoped.stageLabel ? (
+          <Text style={styles.stage}>
+            Your application: <Text style={styles.strong}>{scoped.stageLabel}</Text>. You rate what you went through, so your review counts only where you saw it for yourself.
+          </Text>
+        ) : null}
         {errors.form ? <AlertBox variant="danger" style={styles.alert}>{errors.form}</AlertBox> : null}
         {errors.type ? <AlertBox variant="danger" style={styles.alert}>{errors.type}</AlertBox> : null}
 
         {Object.entries(aspects).map(([key, label]) => (
           <View key={key} style={styles.field}>
+            {isNew(key) ? <Text style={styles.newTag}>New: you can rate this now</Text> : null}
             <StarInput
               label={label}
               value={ratings[key] ?? 0}
@@ -170,6 +181,20 @@ export function ReviewFormSheet({ target, existing, onClose, onSaved }: ReviewFo
             <Text style={styles.hint}>{HINTS[key]}</Text>
           </View>
         ))}
+
+        {locked.length ? (
+          <View style={styles.lockedBox}>
+            <Text style={styles.lockedTitle}>Not part of your review yet</Text>
+            {locked.map((aspect) => (
+              <View key={aspect.key} style={styles.lockedRow} accessible accessibilityLabel={`${aspect.label}, not part of your review yet. ${aspect.reason}`}>
+                <MaterialIcons name="lock-outline" size={14} color={colors.subtle} style={styles.noteIcon} />
+                <Text style={styles.lockedText}>
+                  <Text style={styles.lockedLabel}>{aspect.label}</Text> · {aspect.reason}
+                </Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
 
         <View style={styles.field}>
           <Text style={styles.legend}>{employment ? 'Would you recommend working here?' : 'Would you recommend applying here?'}</Text>
@@ -278,6 +303,13 @@ const styles = StyleSheet.create({
   anonText: { ...textStyles.small, color: colors.textPrimary, flex: 1, lineHeight: 18 },
   strong: { ...textStyles.smallBold, color: colors.textPrimary },
   alert: { marginTop: spacing.md },
+  stage: { ...textStyles.small, color: colors.textSecondary, marginTop: spacing.md, lineHeight: 18 },
+  newTag: { ...textStyles.smallBold, alignSelf: 'flex-start', color: colors.info, backgroundColor: colors.infoBackground, borderColor: colors.infoBorder, borderWidth: 1, borderRadius: radii.pill, paddingHorizontal: spacing.sm, paddingVertical: 1, marginBottom: spacing.xs, overflow: 'hidden' },
+  lockedBox: { marginTop: spacing.lg, gap: spacing.sm, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.borderStrong, backgroundColor: colors.sunken, borderRadius: radii.md, padding: spacing.md },
+  lockedTitle: { ...textStyles.smallBold, color: colors.textSecondary },
+  lockedRow: { flexDirection: 'row', gap: spacing.sm },
+  lockedText: { ...textStyles.small, color: colors.textSecondary, flex: 1, lineHeight: 18 },
+  lockedLabel: { ...textStyles.smallBold, color: colors.textSecondary },
   field: { marginTop: spacing.lg },
   legend: { ...textStyles.smallBold, color: colors.textPrimary },
   optional: { ...textStyles.small, color: colors.textSecondary },
